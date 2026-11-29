@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="638" viewBox="0 0 720 638" role="img" aria-labelledby="title description" xml:lang="en">
+  <title id="title">Cooperative data flow</title>
+  <desc id="description">A72 preprocesses C270 camera frames for Hailo-8L. Detected person boxes guide cropping for the C71/MMA pose model, followed by person tracking and joint filtering. A72 combines detection and pose results with HX711 load samples from R5F and MLX90614 temperature readings from Linux for the browser and event log.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0.7 0.8 L9.2 5 L0.7 9.2 Z" fill="#718096"/>
+    </marker>
+  </defs>
+  <g fill="none" stroke="#718096" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)">
+    <path id="edge-Cam-Host" d="M225 59 H246"/>
+    <path id="edge-Host-Hailo" d="M472 59 H491"/>
+    <path id="edge-Hailo-Crop" d="M598 99 V132"/>
+    <path id="edge-Crop-TI" d="M598 194 V223"/>
+    <path id="edge-Hailo-Fusion" d="M536 99 V110 Q536 119 527 119 H370 Q360 119 360 129 V448"/>
+    <path id="edge-TI-Smooth" d="M598 307 V334"/>
+    <path id="edge-Smooth-Fusion" d="M598 416 V480 Q598 490 588 490 H489"/>
+    <path id="edge-Load-Fusion" d="M225 266 H282 Q292 266 292 276 V448"/>
+    <path id="edge-Temp-Fusion" d="M120 416 V480 Q120 490 130 490 H231"/>
+    <path id="edge-Fusion-Web" d="M360 530 V561"/>
+  </g>
+  <g fill="#FFFFFF" text-anchor="middle" font-family="system-ui, 'Noto Sans CJK TC', 'Microsoft JhengHei', 'PingFang TC', sans-serif">
+    <g id="node-Cam">
+      <rect id="box-Cam" x="16" y="20" width="208" height="78" rx="9" fill="#854D0E" stroke="#FBBF24" stroke-width="2"/>
+      <text id="label-Cam-1" x="120" y="54" font-size="23"><tspan font-weight="700">C270</tspan></text>
+      <text id="label-Cam-2" x="120" y="79" font-size="18">USB camera</text>
+    </g>
+    <g id="node-Host">
+      <rect id="box-Host" x="249" y="20" width="222" height="78" rx="9" fill="#1E40AF" stroke="#60A5FA" stroke-width="2"/>
+      <text id="label-Host-1" x="360" y="54" font-size="23"><tspan font-weight="700">A72</tspan> Linux</text>
+      <text id="label-Host-2" x="360" y="79" font-size="18">Capture &amp; preprocess</text>
+    </g>
+    <g id="node-Hailo">
+      <rect id="box-Hailo" x="494" y="20" width="208" height="78" rx="9" fill="#166534" stroke="#4ADE80" stroke-width="2"/>
+      <text id="label-Hailo-1" x="598" y="54" font-size="23"><tspan font-weight="700">Hailo-8L</tspan></text>
+      <text id="label-Hailo-2" x="598" y="79" font-size="18">YOLOv8n detection</text>
+    </g>
+    <g id="node-Crop">
+      <rect id="box-Crop" x="494" y="135" width="208" height="58" rx="9" fill="#334155" stroke="#94A3B8" stroke-width="2"/>
+      <text id="label-Crop-1" x="598" y="170" font-size="19">Person-guided crop</text>
+    </g>
+    <g id="node-TI">
+      <rect id="box-TI" x="494" y="226" width="208" height="80" rx="9" fill="#6B21A8" stroke="#C084FC" stroke-width="2"/>
+      <text id="label-TI-1" x="598" y="261" font-size="23"><tspan font-weight="700">C71 + MMA</tspan></text>
+      <text id="label-TI-2" x="598" y="286" font-size="18">MobileNetV2 pose</text>
+    </g>
+    <g id="node-Smooth">
+      <rect id="box-Smooth" x="494" y="337" width="208" height="78" rx="9" fill="#334155" stroke="#94A3B8" stroke-width="2"/>
+      <text id="label-Smooth-1" x="598" y="371" font-size="19">Person tracking</text>
+      <text id="label-Smooth-2" x="598" y="396" font-size="19">and joint filtering</text>
+    </g>
+    <g id="node-Load">
+      <rect id="box-Load" x="16" y="226" width="208" height="80" rx="9" fill="#854D0E" stroke="#FBBF24" stroke-width="2"/>
+      <text id="label-Load-1" x="120" y="261" font-size="23"><tspan font-weight="700">HX711</tspan> / <tspan font-weight="700">R5F</tspan></text>
+      <text id="label-Load-2" x="120" y="286" font-size="17">Real-time sampling</text>
+    </g>
+    <g id="node-Temp">
+      <rect id="box-Temp" x="16" y="337" width="208" height="78" rx="9" fill="#854D0E" stroke="#FBBF24" stroke-width="2"/>
+      <text id="label-Temp-1" x="120" y="371" font-size="23"><tspan font-weight="700">MLX90614</tspan></text>
+      <text id="label-Temp-2" x="120" y="396" font-size="17">Read via Linux I²C</text>
+    </g>
+    <g id="node-Fusion">
+      <rect id="box-Fusion" x="234" y="451" width="252" height="78" rx="9" fill="#1E40AF" stroke="#60A5FA" stroke-width="2"/>
+      <text id="label-Fusion-1" x="360" y="485" font-size="23"><tspan font-weight="700">A72</tspan></text>
+      <text id="label-Fusion-2" x="360" y="510" font-size="17">Temporal and state fusion</text>
+    </g>
+    <g id="node-Web">
+      <rect id="box-Web" x="234" y="564" width="252" height="54" rx="9" fill="#334155" stroke="#94A3B8" stroke-width="2"/>
+      <text id="label-Web-1" x="360" y="597" font-size="19">Browser and event log</text>
+    </g>
+  </g>
+</svg>
