@@ -16,7 +16,7 @@ The models form a dependent pipeline: Hailo's person bounding box determines the
 
 > “Dual-NPU” refers to the **Hailo-8L and TI MMA acceleration units**. C71 is the DSP running the TIDL pose service and using MMA; R5F handles sensing. Neither C71 alone nor R5F is counted as an additional NPU.
 
-### Implemented system
+### How the system works
 
 - Two systemd services start at boot without an interactive SSH session.
 - The browser shows detection boxes for people, bottles, cups and phones, alongside the pose skeleton, load presence, infrared surface temperature and recent interaction events.
