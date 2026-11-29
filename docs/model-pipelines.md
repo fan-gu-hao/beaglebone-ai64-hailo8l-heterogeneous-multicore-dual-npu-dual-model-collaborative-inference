@@ -24,7 +24,7 @@ The project scripts orchestrate conversion, integrity checks and reporting. Pars
 
 Calibration uses RGB letterboxed images stored as float32 NHWC arrays with values still in 0–255. The model's normalization command divides by 255. The runtime input is UINT8.
 
-DFC 使用 1024 張校正影像，設定最佳化等級 2、壓縮等級 0、每批一張；`post_quantization_optimization(finetune, ... epochs=4)` 透過量化模擬與浮點參考的差異調整權重。畫面中的 `_distill_loss_` 是微調的比較損失，不是新增的物品類別。整個最佳化呼叫完成後再保存量化 HAR。
+DFC 使用 1024 張校正影像，設定最佳化等級 2、壓縮等級 0、每批一張；`post_quantization_optimization(finetune, ... epochs=4)` 透過量化模擬與浮點參考的差異調整權重。畫面中的 `_distill_loss_` 是微調的比較損失，不是新增的物品類別。最佳化函式回傳後，腳本將量化網路寫入 HAR。
 
 DFC calibrates on 1,024 images with optimization level 2, compression level 0 and batch size 1. Four fine-tuning epochs compensate for quantization effects using distillation losses against the floating reference. The quantized HAR is saved after the optimization workflow. This is not conversion from INT32 input to FP16.
 
@@ -55,7 +55,7 @@ TIDL 設定使用 8 位元參數與特徵、`quantizationStyle=2`、`calibration
 
 The TIDL path uses 8-bit parameters/features, quantization style 2, calibration option 7, ten bias-calibration iterations and target graph compilation. It is distinct from Hailo's four-epoch quantization-aware fine-tuning.
 
-TIDL 原生網路描述與 IO 結構受 SDK 版本約束，不能任意混用新版模型與舊版執行函式庫。C71 服務查核維度、型別、填補與間距，完成 `algAlloc`、`algInit` 及推論呼叫。輸出為 17 × 64 × 48；TI 輸出縮放值 169.510345 對應反量化步距約 0.005899345。
+TIDL 原生網路描述與 IO 結構受 SDK 版本約束，不能任意混用新版模型與舊版執行函式庫。C71 服務查核維度、型別、填補與間距，以 `algAlloc` 查詢記憶體需求、以 `algInit` 初始化，再呼叫推論介面。輸出為 17 × 64 × 48；TI 輸出縮放值 169.510345 對應反量化步距約 0.005899345。
 
 Native TIDL network and IO structures are SDK-version dependent. The runtime validates dimensions/types/padding, allocates the algorithm, initializes it and executes inference. Its output scale of 169.510345 corresponds to an inverse step of approximately 0.005899345.
 
@@ -72,6 +72,6 @@ Native TIDL network and IO structures are SDK-version dependent. The runtime val
 | TI 編譯器 / Compilers | ARM 20.2.0.LTS、C7000 1.4.2.LTS |
 | 姿態來源 / Pose source | MMPose 0.29.0，commit `0d9a00c1d64b68999e4b2a4ee5ed0d5ac2c3e296` |
 
-環境清單記錄成功時的套件，不等同保證任意作業系統可直接安裝的鎖定檔。GPU 僅在筆電轉換／最佳化時使用；展示推論於板上的 Hailo 與 TI 加速單元執行。
+環境清單記錄建置主機實際使用的套件版本，供重建同版環境時比對。筆電的圖形處理器（GPU）用於模型轉換與最佳化；應用推論由板上的 Hailo 與 TI 加速單元執行。
 
-Environment manifests record the successful installation, not universally portable lockfiles. The laptop GPU supports conversion/optimization; deployed inference runs on the board's Hailo and TI accelerators.
+Environment manifests record the build host's package versions for comparison when reproducing that environment; they are not cross-platform lockfiles. The laptop GPU supports conversion/optimization; deployed inference runs on the board's Hailo and TI accelerators.

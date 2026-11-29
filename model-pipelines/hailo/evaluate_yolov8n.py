@@ -275,7 +275,7 @@ def make_report(fp, quantized, images, names, out, identity):
         f'有偵測框的照片：{len(images)-empty}/{len(images)}；'
         f'其中全部配對：{same-empty} 張。')
     print(f'兩個模型都沒有上述四類偵測框：{empty} 張。')
-    print('PASS：比較報告與對照頁已建立；結果尚待判讀。')
+    print('PASS：比較報告與影像對照頁已寫入；保留率以浮點模型的偵測框為基準。')
     print('對照頁：', out / 'index.html')
 
 def main():
@@ -347,7 +347,7 @@ def main():
             'output_sha256': digest(target)
         })
         print(
-            f'PASS：{mode} 完成，輸出尺寸={result.shape}。',
+            f'PASS：{mode} 推論輸出尺寸={result.shape}。',
             flush=True
         )
     else:

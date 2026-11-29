@@ -24,7 +24,7 @@ def main():
     ]
     need(work.parent == (ROOT / 'runtime').resolve()
          and work.name.startswith('c71.'), '工作目錄不符。')
-    need(pkg == work / 'pdk/packages', '不是本次開發套件副本。')
+    need(pkg == work / 'pdk/packages', '開發套件路徑與指定的工作目錄不符。')
 
     guard = (work / '.tidl-link.lock').open('a')
     fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -190,10 +190,10 @@ def main():
     report_path.write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + '\n'
     )
-    print('\nPASS：單張姿態推論韌體建置與區段檢查完成。')
+    print('\nPASS：單張影像測試韌體已產生，連結區段通過檢查。')
     print('韌體：', output)
     print('SHA256：', report['sha256'])
-    print('尚未部署或執行；下一步設定板端記憶體。')
+    print('此命令只建置映像；載入前請核對板端記憶體保留設定。')
 
 if __name__ == '__main__':
     try:

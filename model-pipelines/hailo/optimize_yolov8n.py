@@ -57,7 +57,7 @@ if calib.shape != (1024, 640, 640, 3) or calib.dtype != np.float32:
 
 gpus = tf.config.list_physical_devices('GPU')
 if not gpus:
-    raise SystemExit('TensorFlow 未偵測到 GPU，請貼回輸出。')
+    raise SystemExit('TensorFlow 找不到圖形處理器（GPU）；請檢查驅動與執行環境。')
 tf.config.experimental.enable_tensor_float_32_execution(False)
 print('GPU：', gpus, flush=True)
 
@@ -173,7 +173,7 @@ else:
     checked = json.loads(check_path.read_text())
     if (not checked.get('passed')
             or any(checked.get(k) != v for k, v in identity.items())):
-        raise SystemExit('請先完成同一模型與資料批次的 check。')
+        raise SystemExit('量化需要相同模型與資料批次的 check 報告。')
 
     script = base_script.read_text().rstrip() + '''
 model_optimization_flavor(optimization_level=2, compression_level=0)
@@ -223,4 +223,4 @@ model_optimization_config(checker_cfg, batch_size=1)
     print('\nPASS：量化 HAR 已建立。', flush=True)
     print('檔案：', output, flush=True)
     print('SHA256：', digest(output), flush=True)
-    print('接下來使用另外保留的 128 張圖片檢查量化影響。', flush=True)
+    print('量化比較使用獨立保留的 128 張驗證影像。', flush=True)

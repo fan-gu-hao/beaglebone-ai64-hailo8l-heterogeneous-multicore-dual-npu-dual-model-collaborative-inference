@@ -44,7 +44,7 @@ class SensorFusion:
         self.boot_id = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
         self.mutex = threading.Lock()
         self.stop = threading.Event()
-        self.temp = {'valid': False, 'error': '尚未取得溫度'}
+        self.temp = {'valid': False, 'error': '等待第一筆溫度讀值'}
         self.previous = None
         self.last_publish = 0
         self.last_log = 0

@@ -73,12 +73,12 @@ def core(name):
     found = [p for p in Path('/sys/class/remoteproc').glob('remoteproc*')
              if read(p / 'name') == name]
     if len(found) != 1:
-        raise RuntimeError('尚未找到核心：' + name)
+        raise RuntimeError('找不到唯一符合名稱的遠端核心：' + name)
     return found[0]
 
 def wait(check, timeout):
     end = time.monotonic() + timeout
-    last = '資料尚未就緒'
+    last = '就緒條件不符'
     while time.monotonic() < end:
         try:
             if check():
@@ -122,7 +122,7 @@ def rezero(pid):
             started = True
         return started and sensor_ready()
     wait(finished, 90)
-    print('重新歸零完成，R5F 持續運行。', flush=True)
+    print('秤台已重新歸零，R5F 持續運行。', flush=True)
 
 def status():
     good = True
@@ -162,7 +162,7 @@ if __name__ == '__main__':
             devices(sys.argv[2])
         elif sys.argv[1] == 'ready':
             wait(sensor_ready, 120)
-            print('自動歸零完成，感測資料已就緒。', flush=True)
+            print('空秤基準已建立，感測資料可用。', flush=True)
         elif sys.argv[1] == 'status':
             status()
         elif sys.argv[1] == 'zero':

@@ -133,7 +133,7 @@ def detect():
     }
     save(work / 'detection.json', detected)
     save(ROOT / 'reports/pose-data-detected.json', detected)
-    print('PASS：人物框選完成，接著使用姿態環境進行裁切。',
+    print('PASS：人物偵測框已寫入，可供姿態環境的裁切工具讀取。',
           flush=True)
 
 def crop():
@@ -282,7 +282,7 @@ def crop():
     save(work / 'dataset.json', report)
     save(ROOT / 'reports/pose-data-report.json', report)
 
-    print('\nPASS：64 張校正人物、32 張獨立驗證人物準備完成。',
+    print('\nPASS：已寫入 64 張校正用人物裁切及 32 張獨立驗證用人物裁切。',
           flush=True)
     print('TI 輸入：RGB、CHW、uint8，保留 0～255；正規化交給 TI。',
           flush=True)

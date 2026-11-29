@@ -469,7 +469,7 @@ def main():
         )
         need(
             fields.get('error') == '0',
-            '前次 C71 推論已有錯誤，先貼回紀錄。'
+            'C71 回報上次推論錯誤；請檢查韌體追蹤紀錄。'
         )
 
         print('開始執行內建的單張人物圖片……', flush=True)
@@ -482,7 +482,7 @@ def main():
         need(
             len(parts) == 5
             and parts[:2] == ['POSE', 'DONE'],
-            'C71 推論未完成：' + answer
+            'C71 單張推論回覆格式不符，實際回覆：' + answer
         )
         total = int(parts[2])
         scale = float(parts[3])
@@ -520,7 +520,7 @@ def main():
         (ROOT / 'last-selftest.txt').write_text(str(out) + '\n')
 
         print('\n=== 硬體與 TI 主機模擬比較 ===')
-        print('PASS：C71 推論完成，完整讀回 52224 個 INT8 數值。')
+        print('PASS：已從 C71 讀回 52224 個 INT8 推論輸出值。')
         print('最大絕對差：', metrics['max_abs'])
         print('平均絕對差：', metrics['mean_abs'])
         print('餘弦相似度：', metrics['cosine'])
@@ -528,7 +528,7 @@ def main():
         if metrics['within_two_quantization_steps']:
             print('PASS：本張輸出差異均在 2 個量化刻度內。')
         else:
-            print('推論與傳輸完成；數值差異超過本次檢查門檻，請貼回結果。')
+            print('輸出已讀回，但數值差異超過兩個量化刻度；請查看下列紀錄。')
         print('紀錄位置：', out)
 
     except Exception:

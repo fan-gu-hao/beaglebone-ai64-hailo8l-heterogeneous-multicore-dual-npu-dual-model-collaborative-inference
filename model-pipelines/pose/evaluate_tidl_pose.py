@@ -23,7 +23,7 @@ def save(path, value):
 def main():
     build_path = ROOT / 'reports/tidl-int8-build-report.json'
     need(build_path.is_file(),
-         '量化尚未成功完成，請等目前的編譯程序結束。')
+         '找不到 INT8 建置報告（tidl-int8-build-report.json），無法讀取量化模型。')
 
     build = json.loads(build_path.read_text())
     data = json.loads(
@@ -330,10 +330,10 @@ def main():
         flush=True
     )
     print('對照頁：', page, flush=True)
-    print('待部署資料夾：', bundle, flush=True)
+    print('模型封裝目錄：', bundle, flush=True)
     print(
-        '模型品質仍需依比較結果判讀；'
-        '目前尚未在板子上執行。',
+        '此報告比較浮點與量化模型的輸出；'
+        '執行環境為主機模擬，不包含板端量測。',
         flush=True
     )
 

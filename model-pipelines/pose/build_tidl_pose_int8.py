@@ -19,7 +19,7 @@ def main():
     model = ROOT / 'models/mobilenetv2_pose_256x192.fp32.onnx'
 
     need(previous.get('passed') is True,
-         '請先完成 TI 浮點比對。')
+         'INT8 匯入需要通過 TI 浮點比對的報告。')
     need(digest(model) == EXPECTED
          == previous['onnx_sha256'] == data['onnx_sha256'],
          '模型與先前通過檢查的版本不同。')
@@ -95,10 +95,10 @@ def main():
     need(
         'TIDL_E_DATAFLOW_INFO_NULL' not in text
         and 'This model can only be used on PC emulation' not in text,
-        f'硬體編譯缺少資料流資訊，不能部署；請貼回紀錄：{log}')
+        f'硬體編譯缺少部署所需的資料流資訊；編譯紀錄：{log}')
     need(
         not re.search(r'\b[1-9]\d*\s+ERRORS?\b', text, re.I),
-        f'TI 工具列出了錯誤；請貼回紀錄：{log}')
+        f'TI 工具回報錯誤；診斷紀錄：{log}')
     need(network.is_file() and network.stat().st_size > 0,
          f'沒有產生網路檔：{network}')
 
@@ -139,7 +139,7 @@ def main():
     print('網路 SHA256：', report['network_sha256'], flush=True)
     print(f'耗時：{report["elapsed_seconds"]:.1f} 秒', flush=True)
     print('PASS：8 位元量化與硬體編譯產物已建立。', flush=True)
-    print('下一步：比較保留圖片的姿態輸出；這次尚未部署到板子。',
+    print('輸出為供主機比較及板端封裝使用的 INT8 模型；此工具不部署韌體。',
           flush=True)
 
 if __name__ == '__main__':

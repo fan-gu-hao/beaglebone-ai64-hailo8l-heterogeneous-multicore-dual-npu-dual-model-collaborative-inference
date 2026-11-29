@@ -56,7 +56,7 @@ def main():
          and work.name.startswith('c71.'),
          '工作目錄不符。')
     need(pkg == work / 'pdk/packages',
-         '不是本次開發套件副本。')
+         '開發套件路徑與指定的工作目錄不符。')
 
     guard = (work / '.tidl-link.lock').open('a')
     fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -252,10 +252,10 @@ def main():
         json.dumps(report, ensure_ascii=False, indent=2) + '\n'
     )
 
-    print('\nPASS：外部影像接收與關節回傳韌體建置完成。')
+    print('\nPASS：外部影像接收與關節回傳韌體已產生。')
     print('韌體：', output)
     print('SHA256：', report['sha256'])
-    print('第一版韌體與報告保留；新版尚未在板子執行。')
+    print('第一版韌體與報告另存；此建置命令不啟動板端處理器。')
 
 if __name__ == '__main__':
     try:

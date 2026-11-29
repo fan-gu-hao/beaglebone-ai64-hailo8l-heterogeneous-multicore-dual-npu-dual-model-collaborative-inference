@@ -24,9 +24,9 @@ export = json.loads((ROOT / "reports/export-report.json").read_text())
 expected_hash = "32151df2e9e6b919d140eab881d96aa980fb8d0bf39b8f740c9c9367e3ae185d"
 actual_hash = sha256(model)
 if actual_hash != expected_hash or actual_hash != export["onnx_sha256"]:
-    raise SystemExit("ONNX 與剛才驗證通過的檔案不同，停止。")
+    raise SystemExit("ONNX 雜湊與預期版本或匯出報告不符，停止解析。")
 if export.get("passed") is not True:
-    raise SystemExit("尚未通過 ONNX 匯出檢查。")
+    raise SystemExit("匯出報告未通過 ONNX 檢查，停止解析。")
 
 end_nodes = [
     f"/model.22/{branch}.{scale}/{branch}.{scale}.2/Conv"
@@ -62,7 +62,7 @@ for name, layer in {**inputs, **outputs}.items():
     print(name, "尺寸=", layer.get("output_shapes"),
           "來源=", layer.get("input"), flush=True)
 if len(inputs) != 1 or len(outputs) != 6:
-    raise SystemExit("HAR 已保存，但輸入或輸出數量不符，請貼回輸出。")
+    raise SystemExit("HAR 已保存，但輸入或輸出的數量與預期不符；請檢查端點清單。")
 
 direct_sources = {n for v in outputs.values() for n in v.get("input", [])}
 mapping, decoders, class_layers = [], [], []
@@ -139,10 +139,10 @@ report = {
 }
 save_json(ROOT / "reports/parse-report.json", report)
 
-print("\n=== 解析完成 ===", flush=True)
+print("\n=== Hailo 網路解析結果 ===", flush=True)
 print("HAR：", har, flush=True)
 print("大小：", round(har.stat().st_size / 1024**2, 2), "MiB", flush=True)
 print("HAR SHA256：", report["har_sha256"], flush=True)
 print("量化階段使用的設定：", script_path, flush=True)
-print("PASS：ONNX → HAR 解析與六分支對應完成。", flush=True)
-print("後處理設定已建立；尚未套用、量化或編譯 HEF。", flush=True)
+print("PASS：ONNX 已解析為 HAR，六個偵測分支映射相符。", flush=True)
+print("本工具輸出解析後的 HAR 及後處理設定；設定在最佳化時套用，HEF 由硬體編譯器產生。", flush=True)

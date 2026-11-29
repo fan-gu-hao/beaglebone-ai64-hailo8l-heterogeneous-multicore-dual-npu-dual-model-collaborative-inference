@@ -63,7 +63,7 @@ def main():
     need(
         (bundle / "network.bin").is_file()
         and (bundle / "io.bin").is_file(),
-        "找不到剛才準備的模型資料。"
+        "指定的模型封裝缺少必要資料。"
     )
 
     parent = ROOT / "runtime"
@@ -320,7 +320,7 @@ int bb_pose_tidl_defaults(TIDL_CreateParams *p,
             output.write(p.read_text(errors="replace") + "\n")
 
     print(
-        "\nPASS：工作目錄、模型介面與 SDK 來源紀錄準備完成。",
+        "\nPASS：工作目錄與模型介面資料已整理，SDK 來源紀錄已寫入。",
         flush=True
     )
     print("來源檔數量：", len(selected), flush=True)
@@ -330,7 +330,7 @@ int bb_pose_tidl_defaults(TIDL_CreateParams *p,
         "KiB", flush=True
     )
     print(
-        "目前完成的是介面編譯；還沒有連結或啟動 TIDL 韌體。",
+        "範圍：介面編譯檢查；結果見工作目錄的紀錄。此工具不連結或啟動 TIDL 韌體。",
         flush=True
     )
 

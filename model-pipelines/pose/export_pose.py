@@ -170,11 +170,11 @@ report = {
     encoding='utf-8'
 )
 
-print('\n=== 姿態模型匯出完成 ===')
+print('\n=== 姿態模型 ONNX 匯出結果 ===')
 print('輸入：', input_shape, 'RGB，FP32')
 print('輸出：', output_shape, '17 個關節熱圖，FP32')
 print('運算子：', operators)
 print('ONNX：', output)
 print('SHA256：', digest)
-print('PASS：原始權重 → ONNX，以及三組數值一致性檢查完成。')
-print('這次尚未量化；也尚未在 TI MMA 上執行。')
+print('PASS：三組參考輸入的 ONNX 與原始姿態模型輸出均在容許誤差內。')
+print('輸出格式為浮點 ONNX；本工具在主機比對數值，不執行板端 MMA 推論。')

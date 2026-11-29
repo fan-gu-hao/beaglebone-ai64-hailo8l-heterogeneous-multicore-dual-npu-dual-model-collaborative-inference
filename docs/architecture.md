@@ -17,7 +17,7 @@ Linux resolves remote processors by controller name, not enumeration index. The 
 
 ## 同時執行與影格一致性 / Concurrency and frame identity
 
-`interaction_app.py` 提供攝影機與 Hailo 通訊；`interaction_pose_app.py` 加入姿態工作；`interaction_pose_stable.py` 加入追蹤與平滑；`interaction_actions.py` 是最終網頁服務入口。感測獨立為另一個系統服務。
+`interaction_app.py` 擷取攝影機影像並與 Hailo 通訊；`interaction_pose_app.py` 排程姿態推論；`interaction_pose_stable.py` 追蹤人物並平滑關節。網頁服務由 `interaction_actions.py` 啟動，感測另由獨立服務執行。
 
 The application layers extend capture/Hailo, pose processing, temporal stability and event annotation. Sensing runs in a separate system service.
 
@@ -33,7 +33,7 @@ flowchart TD
     Publish --> Fusion["狀態融合與網頁"]
 ```
 
-待處理姿態工作只保留最新一份，避免推論較慢時無限堆積延遲。進行中的工作仍保留自己的影格、人物框及轉換參數；回傳關節投影回該影格後才發布。使用單調時鐘檢查資料年齡，並以開機識別、感測程序識別與區域修訂編號避免混用不同生命週期的資料。
+待處理姿態工作只保留最新一份，避免推論較慢時無限堆積延遲。每個送入 C71 的工作都攜帶影格、人物框及轉換參數。關節座標投影回同一影格後才發布。使用單調時鐘檢查資料年齡，並以開機識別、感測程序識別與區域修訂編號避免混用不同生命週期的資料。
 
 The pose worker keeps one latest pending job. In-flight jobs retain their own image and geometry; results are published with that frame. Monotonic freshness checks, boot/run identity and ROI revision prevent stale or cross-session associations.
 
@@ -83,9 +83,9 @@ The pre-reservation probe is planning evidence, not proof that a later reservati
 - HX711 以中位數、遲滯及連續確認穩定有無判斷；本版門檻為 5000／2500 計數，不代表固定重量。
 - 原生 Hailo 工作程式先保留四類且分數至少 0.35；融合另要求物品分數至少 0.45。
 - 物品框底部中心要在秤台區域內，且恰有一個候選；同類延續至少三次、跨越 250 毫秒後確認。
-- 放置事件最多等待兩秒以取得類別，仍無法確認時記錄未確認類別；不偽造物品名稱。
+- 放置事件最多等待兩秒以取得類別，逾時則保留放置事件並標記「類別未確認」。
 - 人物追蹤使用框交集比與起始／延續門檻，避免每張影像立即切換到另一人。
 - One Euro 平滑使用影像長邊正規化座標；關節有 0.30／0.20 遲滯、兩次確認及最長 0.2 秒短暫保留。
 - 手腕線索要求當次有效關節、分數至少 0.30、區域接近且跨越至少 80 毫秒的兩次觀察。比對感測事件前 800 毫秒至後 200 毫秒；舊點與不同程序／區域的證據不混用。
 
-Presence comes from the load sensor. Object naming requires a unique temporally stable in-ROI candidate. Wrist annotations require fresh pose evidence in a bounded time window. Tracking and display smoothing do not upgrade missing observations into physical contact claims.
+Presence comes from the load sensor. Object naming requires a unique temporally stable in-ROI candidate. Wrist annotations require fresh pose evidence in a bounded time window. A wrist observation indicates proximity; it does not establish physical contact.

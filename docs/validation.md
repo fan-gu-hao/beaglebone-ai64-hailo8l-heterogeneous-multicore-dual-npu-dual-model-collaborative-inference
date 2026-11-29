@@ -5,7 +5,7 @@
 ## 證據類型 / Evidence types
 
 - **原始報告 / Original reports**：`evidence/` 內從開發環境收錄的 JSON；`provenance/source-manifest.json` 保留原文雜湊。
-- **終端紀錄摘要 / Terminal record summary**：以下 Hailo 串流及 C71 外部影像結果來自開發過程提供的終端輸出，沒有將手動整理文字冒充新產生的機器測試報告。
+- **終端紀錄摘要 / Terminal record summary**：下列 Hailo 串流與 C71 外部影像數據摘自板端終端輸出；與原始 JSON 報告分列。
 - **倉庫檢查 / Repository checks**：本倉庫提供來源校驗、語法／連結檢查及主機邏輯測試。它們不取代板端測試。
 
 Original JSON reports are preserved verbatim. Hardware figures summarized from supplied terminal output are identified as such; repository checks are separate and do not imply a new board run.
@@ -30,9 +30,9 @@ Original JSON reports are preserved verbatim. Hardware figures summarized from s
 | 杯子 / Cup | 9 | 8 | 6 | 66.7% |
 | 手機 / Phone | 33 | 24 | 23 | 69.7% |
 
-降低量化顯示門檻至 0.25 時，手機配對提升為 32/33；這屬於分析結果，**本次收錄的原生執行程式仍採用 0.35 初篩，融合分類另用 0.45**。未配對框不一定是誤判，浮點模型也不等於人工真值。瓶子與杯子樣本數小，不能據此宣稱一般化準確率。
+在分析中把量化分數門檻降至 0.25，手機配對數增至 32/33。**板端偵測器使用 0.35 初篩；融合分類使用 0.45。** 表中保留率的分母是浮點模型的框數，而非人工標註的物品數。瓶子與杯子樣本較少，這些比例只反映此批影像的轉換差異。
 
-Lowering the quantized threshold to 0.25 recovered 32/33 phone boxes in the analysis. This is not the deployed threshold: the captured native worker uses 0.35 and fusion uses 0.45. Neither unmatched boxes nor floating-point predictions establish ground truth.
+At a quantized threshold of 0.25, 32/33 phone boxes matched in the analysis. The deployed detector uses 0.35 and event fusion uses 0.45. Retention is the fraction of floating-point boxes that matched, not accuracy against human labels. Bottle and cup counts are small.
 
 ## TI 與 C71 / TI and C71
 
@@ -48,18 +48,18 @@ Three grey/random-input comparisons show maximum FP32 differences below 8 × 10�
 | 肩肘腕 / Upper-limb | 162 | 147 | 122 | 7.389 px |
 | 手腕 / Wrists | 56 | 48 | 44 | 6.603 px |
 
-原始[量化驗證報告](../evidence/pose/pose-validation-report.json)的 `quality_accepted=false`、`ti_hardware_verified=false` 是**當時階段的狀態**，保留原樣。後來板端成功執行可證明硬體流程完成，不能倒推先前品質門檻已全部通過。姿態平滑改善顯示穩定性，也不等於修正所有關節定位誤差。
+產生[量化驗證報告](../evidence/pose/pose-validation-report.json)的[主機比較程式](../model-pipelines/pose/evaluate_tidl_pose.py)固定寫入 `quality_accepted=false` 與 `ti_hardware_verified=false`。這兩個欄位不依表中的數值自動判定品質，也不代表板端測試結果。下列板端紀錄另行驗證傳圖、推論及讀回；姿態平滑改善顯示穩定性，不改變表中的定位誤差。
 
-The report's false acceptance/hardware flags describe that earlier phase and are not rewritten. Later hardware execution establishes deployment, not retrospective passage of all accuracy gates. Temporal smoothing does not remove every localization error.
+The host comparison script writes both flags as false; neither is calculated from the localization metrics or from a board run. The board records below test transport, inference and readback separately. Display smoothing does not change the localization errors reported in the table.
 
-後續提供的板端紀錄 / Subsequent supplied board records:
+板端輸入與量測結果 / Board inputs and measurements:
 
 - 單張參考：讀回全部 52,224 個 INT8，反量化最大差 `5.960464477539063e-08`，17 個熱圖峰值座標皆相同。
-- 外部原圖、左右翻轉、恢復原圖三次推論完成；原圖重現與 TI 參考一致。
+- 依序送入原圖、左右翻轉圖及同一張原圖；再次輸入原圖時，C71 輸出與 TI 參考結果一致。
 - 傳圖 37.7～38.0 毫秒；推論請求往返 7.6～7.7 毫秒。
 - 即時整合時觀察傳圖約 42～57 毫秒、請求往返約 7.8～10 毫秒；受整體工作負載影響。
 
-The full reference output and original/flip/original tests validate transport and repeatability. Reported request latency includes protocol/service overhead. No isolated MMA kernel benchmark or energy measurement is claimed.
+The full reference output and original/flip/original tests validate transport and repeatability. Reported request latency includes protocol/service overhead. The records do not isolate MMA kernel time or measure energy use.
 
 ## 感測與開機 / Sensing and boot
 
@@ -67,12 +67,14 @@ HX711 早期三段測試中，空秤中位數 -186722、載入 -142206、卸載 
 
 The initial load test measured raw-count separation and return-to-zero, not calibrated mass. Firmware-reported pulse timing reached 5 µs in the supplied run.
 
-最新收錄的[開機健康報告](../evidence/board/boot-validation.json)確認感測／影像服務 active、R5F／C71 running、溫度與有無資料有效，以及兩次讀取之間影格有前進。顯示速度為 9.7 張／秒；其他操作紀錄約 9.9～10.1 張／秒。
+[開機健康報告](../evidence/board/boot-validation.json)確認感測／影像服務 active、R5F／C71 running、溫度與有無資料有效，以及兩次讀取之間影格有前進。顯示速度為 9.7 張／秒；其他操作紀錄約 9.9～10.1 張／秒。
 
 The collected boot report verifies both services, both remote cores, valid sensor data and frame advancement. It reports 9.7 frames/s; other demonstration observations were approximately 9.9–10.1 frames/s.
 
-## 尚未主張的能力 / Claims not made
+## 適用範圍與量測邊界 / Operating and measurement scope
 
-沒有完整 COCO AP／mAP 評估、多人姿態追蹤、物品接觸真值、精密重量校正、溫度與影像空間配準、全時段耐久性或跨版本 SDK 相容保證。下一階段展示影片應呈現目前已測到的行為，並保留這些範圍限制。
-
-This release does not claim full COCO evaluation, multi-person tracking, contact ground truth, precision mass measurement, spatial thermal registration, long-duration qualification or cross-SDK compatibility.
+| 項目 / Area | 本頁數據的適用範圍 / What the measurements cover |
+|---|---|
+| 影像與姿態 / Vision and pose | 單人、單一秤台物品；比較浮點與量化輸出。資料沒有人工標註，不提供 COCO AP／mAP 或多人追蹤評估。 / One person and one platform object; conversion comparisons without ground-truth annotations, COCO AP/mAP or multi-person tracking evaluation. |
+| 互動與感測 / Interaction and sensing | 荷重表示秤台有無物品；手腕接近是影像線索，沒有接觸真值。紅外線讀值是視野內表面溫度。測試不涵蓋精密秤重或溫度與影像的空間配準。 / Load indicates occupancy; wrist proximity is a visual cue without contact ground truth. Infrared readings describe surface temperature in the sensor's field of view. Precision mass and image-to-temperature registration are outside these tests. |
+| 部署與耐久性 / Deployment and endurance | 開機紀錄對應文件列出的板子、核心與套件版本；量測不涵蓋長時間耐久性或跨版本相容性。 / Boot records apply to the documented board, kernel and SDK versions. Long-duration endurance and compatibility across SDK versions are outside the measured scope. |

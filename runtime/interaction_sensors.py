@@ -116,7 +116,7 @@ def main():
         raise RuntimeError('找不到唯一的 5c00000.r5f。')
     core = cores[0]
     if read(core / 'state') != 'offline':
-        raise RuntimeError(f"{core.name} 目前為 {read(core / 'state')}，請貼回狀態。")
+        raise RuntimeError(f"{core.name} 目前為 {read(core / 'state')}，無法啟動感測韌體。")
     check_memory(core)
     print('目標核心：', core.name, read(core / 'name'))
     installed = Path('/lib/firmware') / FW_NAME
@@ -306,7 +306,7 @@ def main():
                 sysfs_write_once(core / 'firmware', old_firmware)
                 print('R5F 狀態欄位：offline；已還原韌體選擇。')
             except Exception as exc:
-                print('R5F 清理未完成：', exc)
+                print('R5F 停止或韌體還原失敗：', exc)
         if clock is not None:
             try:
                 clock.set_value(0)

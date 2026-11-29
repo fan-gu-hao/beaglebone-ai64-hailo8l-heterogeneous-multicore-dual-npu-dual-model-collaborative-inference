@@ -34,7 +34,7 @@ def main():
         and work.name.startswith("c71."),
         "工作目錄不符。")
     need(pkg == work / "pdk/packages",
-         "必須使用本次開發套件副本。")
+         "建置路徑必須指向指定的開發套件副本。")
     need(package.parent == (ROOT / "deployment").resolve(),
          "模型套件位置不符。")
 
@@ -90,7 +90,7 @@ def main():
     path = common / "j721e/linker_c7x_c7x_1_sysbios.lds"
     text = path.read_text()
     need("BB_POSE_VECTORS" in text,
-         "尚未套用已成功的向量表配置。")
+         "向量表配置與連結基準不符。")
 
     if "BB_POSE_DDR" not in text:
         text, count = re.subn(
@@ -366,12 +366,12 @@ def main():
     report_path.write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n")
 
-    print("\nPASS：單張姿態推論韌體已完成建置。")
+    print("\nPASS：單張影像測試韌體已產生。")
     print("韌體：", output)
     print("SHA256：", report["sha256"])
     print("模型、驗證圖片、TI 推論呼叫及輸出讀回介面均已連入。")
     print("新增 DDR 規劃：0xAC000000～0xB4000000，128 MiB。")
-    print("尚未部署；須先核對板子的記憶體配置並完成保留設定。")
+    print("此命令只建置韌體。載入前請核對裝置樹的保留區與韌體記憶體配置。")
 
 if __name__ == "__main__":
     try:

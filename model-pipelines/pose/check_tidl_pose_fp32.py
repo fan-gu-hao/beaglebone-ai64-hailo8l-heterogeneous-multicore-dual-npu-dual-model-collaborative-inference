@@ -132,11 +132,11 @@ def main():
         TIDL / 'utils/tidlModelImport', work / 'import.log')
 
     need(network.is_file() and network.stat().st_size > 0,
-         f'TI 未產生網路檔，請貼回匯入紀錄：{work / "import.log"}')
+         f'TI 匯入器沒有產生網路檔；匯入紀錄：{work / "import.log"}')
 
     descriptors = sorted(work.glob(io_prefix.name + '*.bin'))
     need(len(descriptors) == 1,
-         f'輸入輸出描述檔數量不符：{descriptors}；請貼回匯入紀錄。')
+         f'輸入輸出描述檔數量不符：{descriptors}；請檢查匯入紀錄。')
 
     output = work / 'tidl_heatmaps_fp32.bin'
     infer_cfg = work / 'infer.txt'
@@ -160,7 +160,7 @@ def main():
         TIDL / 'test', work / 'infer.log')
 
     need(output.is_file(),
-         f'TI 沒有產生輸出檔；請貼回 {work / "infer.log"}。')
+         f'TI 沒有產生輸出檔；推論紀錄： {work / "infer.log"}。')
     need(output.stat().st_size == reference.size * 4,
          f'輸出大小不符：實際 {output.stat().st_size}，'
          f'預期 {reference.size * 4} 位元組。')
@@ -206,14 +206,14 @@ def main():
         encoding='utf-8')
 
     need(summary['passed'],
-         f'數值尚未對齊，停止後續轉換；結果保留在 {work}。')
+         f'輸出差異超出浮點比對容許值，停止轉換；診斷資料： {work}。')
 
     (ROOT / 'reports/tidl-fp32-report.json').write_text(
         json.dumps(summary, ensure_ascii=False, indent=2) + '\n',
         encoding='utf-8')
 
-    print('\nPASS：TI 模型匯入與三組浮點數值比對完成。', flush=True)
-    print('下一步：從既有實拍照片裁切人物，進行 TI 量化。', flush=True)
+    print('\nPASS：TI 主機模擬的三組浮點輸出與參考值均在容許誤差內。', flush=True)
+    print('TI 量化的校正輸入為實拍影像中的人物裁切。', flush=True)
 
 if __name__ == '__main__':
     try:

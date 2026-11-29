@@ -98,7 +98,7 @@ for split, items in groups.items():
         'range': [low, high],
         'images': [r['file'] for r in items]
     }
-    print(f'{label}完成：範圍 {low}～{high}；{target}', flush=True)
+    print(f'{label}：像素值範圍 {low}～{high}；{target}', flush=True)
 
 report['native_check_indices'] = [
     next(i for i, r in enumerate(groups['calibration'])
@@ -108,6 +108,6 @@ report['native_check_indices'] = [
 report['passed'] = True
 (ROOT / 'reports/calibration-report.json').write_text(
     json.dumps(report, ensure_ascii=False, indent=2) + '\n')
-print('\nPASS：1152 張圖片校驗及前處理完成。')
+print('\nPASS：1152 張影像通過校驗；前處理陣列已寫入。')
 print('校正陣列：(1024, 640, 640, 3)，float32，數值保留 0～255。')
 print('驗證陣列：(128, 640, 640, 3)，另行保留。')

@@ -185,8 +185,8 @@ report = {
     json.dumps(end_nodes, indent=2) + "\n"
 )
 
-print("\n=== 匯出完成 ===", flush=True)
+print("\n=== ONNX 匯出結果 ===", flush=True)
 print("ONNX：", output, flush=True)
 print("ONNX SHA256：", report["onnx_sha256"], flush=True)
-print("PASS：原始權重 → ONNX 匯出與兩張圖片數值比對完成。", flush=True)
-print("此檔案尚未量化，也尚未編譯成 HEF。", flush=True)
+print("PASS：兩張參考影像的 ONNX 輸出與原始模型均在容許誤差內。", flush=True)
+print("輸出格式為浮點 ONNX；量化與 HEF 編譯由後續工具處理。", flush=True)

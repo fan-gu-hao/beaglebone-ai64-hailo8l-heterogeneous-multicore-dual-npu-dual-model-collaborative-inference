@@ -8,10 +8,10 @@
 
 The R5F and C71 overrides belong to separate worktrees. Do not merge both into one PDK tree. Apply relative `ti/` paths to the respective `pdk/packages/` copy of the complete SDK.
 
-C71 程式已是 V2 外部傳圖版本，`bb_pose_transport_v2.inc` 亦已收錄。`bb_pose_assets.h` 宣告模型／測試資產，生成的 `.c` 大型陣列未附；由本機模型封裝與測試資料重新產生。主機建置腳本位於 [`model-pipelines/pose/`](../model-pipelines/pose/)，是含既有工作樹與產物驗證的階段式腳本，不能假設在此目錄直接執行即可完成全新建置。
+C71 的外部影像傳輸使用第二版協定（V2），收發邏輯在 `bb_pose_transport_v2.inc`。`bb_pose_assets.h` 宣告模型與測試資產；建置時需從本機模型封裝和測試資料產生對應的 `.c` 陣列。請在指定的 PDK 工作樹中執行[主機建置腳本](../model-pipelines/pose/)；腳本依前一階段的報告及產物雜湊選取輸入。
 
-C71 contains the final V2 external-image transport. Generated binary asset arrays are omitted and must be regenerated. Host scripts retain their phase/workspace dependencies; they are not a standalone clean build command in this directory.
+C71 receives external frames through the V2 transport. Generate the C asset arrays from the local model package and test data. Run the host scripts in their specified PDK worktrees; each stage checks the previous stage's report and artifacts.
 
-本次目標以外的 A72、C66、其他 R5F／作業系統配置未收錄，排除清單與 SHA256 位於 [`source-manifest.json`](../provenance/source-manifest.json)。
+本目錄只提供上述 R5F 與 C71 目標的配置。A72、C66 及其他 R5F／作業系統配置不隨庫散布，排除清單與 SHA256 位於 [`source-manifest.json`](../provenance/source-manifest.json)。
 
 Unused processor/OS variants are excluded and listed with hashes in the provenance manifest.

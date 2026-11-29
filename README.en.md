@@ -8,9 +8,9 @@
 
 An embedded AI system built around BeagleBone AI-64, with **A72 Linux, Hailo-8L, TI C71/MMA and R5F** assigned distinct responsibilities. Its desktop interaction sensing application combines camera-based person and object detection, human pose estimation, load-based placement/removal detection and infrared surface temperature display.
 
-**The engineering work connects board support, model deployment, remote-core firmware and the Linux application.** It spans export, calibration, quantization and compilation of two pretrained models; a C71 inference service and R5F sensing firmware; device-tree memory reservations, linker placement, cache management and interprocessor communication; and deployment as services that start automatically at boot.
+Separate Hailo and TI toolchains export, calibrate, quantize and compile the pretrained models. Linux reserves C71 inference memory through the device tree; firmware uses the matching linker layout and cache configuration. At boot, the vision and sensor services communicate with C71 and R5F respectively.
 
-The models form a dependent pipeline: Hailo's person bounding box determines the crop supplied to the TI pose model, and the resulting wrist observations are associated with load transitions, object classes and timing information. The application addresses asynchronous inference, coordinate projection, stale data, occlusion and sensor events that arrive before visual classification is ready.
+The models form a dependent pipeline: Hailo's person bounding box determines the crop supplied to the TI pose model, and the resulting wrist observations are associated with load transitions, object classes and timing information. Load transitions determine placement and removal. If a hand obscures the object during placement, the system briefly waits for a stable label and still records the event if the class remains unknown.
 
 **Author: Fan Chia-Hao (范家豪).**
 
@@ -142,13 +142,13 @@ Each model uses its own toolchain to produce deployment artifacts. Project scrip
 
 Pretrained classes are retained. Quantization fine-tuning reduces conversion error; it does not add custom object classes. Hailo's detection postprocessing is described by the HEF and uses the selected HailoRT CPU postprocessing path. See [model pipelines](docs/model-pipelines.md) for the complete workflows.
 
-### From prototype to persistent services
+### Service design and failure handling
 
-| Integration issue | Project implementation |
+| Operating condition | System response |
 |---|---|
 | Linux indices for processors and peripherals can change | Resolve processors, I2C and the camera through hardware names, device-tree controllers and stable device paths |
 | C71 inference needs additional memory and padded tensor layouts | Align device-tree reservations, linker placement, resource tables, cache configuration and TIDL IO descriptors; check the live configuration before startup |
-| An embedded test image is insufficient for a live application | Add chunked external-image upload and integrity checks; retain original/mirrored/restored-image validation |
+| The camera supplies a stream of different frames | Upload each external image in chunks and check its integrity; retain original/mirrored/restored-image validation |
 | Asynchronous pose results can mismatch frames or accumulate delay | Keep the latest pending job, reject stale work, draw on the matching frame and apply inverse coordinate projection |
 | Person switching, joint flicker and occlusion disrupt the display | Maintain person continuity, adaptive smoothing, confidence hysteresis and bounded joint holds |
 | Sensing and vision must start in order at boot | Use separate services, check device readiness, tare the empty platform and monitor remote-core state and frame updates |
@@ -157,24 +157,24 @@ Sensing and vision run as separate systemd services with their own logs. The sen
 
 See [development notes](docs/development-notes.md) for the integration decisions. Test methods and original evidence are collected in [validation](docs/validation.md).
 
-### Engineering work and source map
+### System modules and source code
 
-| Area | Implementation | Source |
+| System module | Responsibility | Code and configuration |
 |---|---|---|
-| Heterogeneous compute | A72/Linux coordination, Hailo detection, C71/MMA pose, R5F sensing | [Architecture](docs/architecture.md) |
-| Hailo model deployment | PyTorch → ONNX → HAR → quantization-aware fine-tuning → HEF, with artifact checks | [Hailo pipeline](model-pipelines/hailo/) |
-| TI model deployment | MMPose → ONNX → floating-point emulation → INT8 calibration → target graph compilation | [TI pipeline](model-pipelines/pose/) |
-| Custom C71 runtime | TIDL/MMALIB linking, model assets, memory allocation, cache and padded tensor handling | [C71 service](firmware/c71/pdk-overrides/ti/drv/ipc/examples/common/src/bb_pose_service.c) |
-| BSP integration | DDR/MSMC reservation, linker sections, vector slot, remoteproc resource table | [Memory design](docs/architecture.md#記憶體與遠端核心--memory-and-remote-processors) |
-| Cross-core transport | RPMsg chunks, frame IDs, offsets, CRC32 and keypoint responses | [Firmware transport](firmware/c71/pdk-overrides/ti/drv/ipc/examples/common/src/bb_pose_transport_v2.inc), [Linux client](runtime/c71_pose_client.py) |
-| Real-time sensing | HX711 clock timing protection, signed 24-bit samples, sequence/timestamp checks | [R5F implementation](firmware/r5f/pdk-overrides/ti/drv/ipc/examples/common/src/bb_hx711_v1.h) |
-| Concurrency | Separate sensing service, Hailo C++ subprocess, pose worker, latest-frame queue, browser server | [Pose application](runtime/interaction_pose_app.py), [native worker](native/hailo_worker.cpp) |
-| Temporal fusion | Tracking, smoothing, joint validity, wrist windows and delayed object confirmation | [Stability](runtime/interaction_pose_stable.py), [actions](runtime/interaction_actions.py), [state machine](runtime/interaction_fusion.py) |
-| Operations | Readiness checks, boot tare, signal-driven re-tare, bounded logs and health reporting | [Service support](runtime/service_support.py), [installer](bringup/board/install_interaction_boot.py) |
+| Compute coordination | A72 coordinates both models. Hailo-8L detects people and objects, C71/MMA estimates pose, and R5F samples the load cell. | [Architecture and data flow](docs/architecture.md) |
+| Hailo object detector | Export YOLOv8n from PyTorch to ONNX, parse and fine-tune it for quantization, and compile the HEF for Hailo-8L. | [Detector pipeline](model-pipelines/hailo/) |
+| TI pose model | Export the MMPose checkpoint, compare floating-point outputs in TI host emulation, calibrate on person crops and compile the INT8 target graph. | [Pose pipeline](model-pipelines/pose/) |
+| C71 pose service | Load the model, allocate TIDL memory, handle tensor pitches and decode heatmaps into keypoints. | [Inference service](firmware/c71/pdk-overrides/ti/drv/ipc/examples/common/src/bb_pose_service.c) |
+| Board memory layout | Match Linux DDR and MSMC reservations to firmware sections, the vector table and the remote-processor resource table. | [Memory map](docs/architecture.md#記憶體與遠端核心--memory-and-remote-processors) / [linker script](firmware/c71/pdk-overrides/ti/drv/ipc/examples/common/j721e/linker_c7x_c7x_1_sysbios.lds) |
+| Cross-core image transport | Send image chunks over RPMsg, check frame IDs, offsets and CRC32, and return keypoints to Linux. | [Firmware handler](firmware/c71/pdk-overrides/ti/drv/ipc/examples/common/src/bb_pose_transport_v2.inc) / [Linux client](runtime/c71_pose_client.py) |
+| Load and infrared sensing | R5F clocks the HX711 and returns 24-bit load samples. Linux reads the MLX90614 over I2C. | [Load-cell firmware](firmware/r5f/pdk-overrides/ti/drv/ipc/examples/common/src/bb_hx711_v1.h) / [temperature reader](runtime/interaction_sensor_io.py) |
+| Capture and inference scheduling | Send frames to the Hailo worker, queue person crops for the C71 pose thread and associate results with their source frames. | [Frame scheduling](runtime/interaction_pose_app.py) / [Hailo worker](native/hailo_worker.cpp) |
+| Pose tracking and event fusion | Smooth a person's keypoints, record placement or removal from load transitions, and attach stable object labels and wrist observations from the event window. | [Pose tracking](runtime/interaction_pose_stable.py) / [event handling](runtime/interaction_actions.py) / [fusion state machine](runtime/interaction_fusion.py) |
+| Boot services and operations | Start sensing and vision in order, check device readiness, tare the empty platform, rotate logs and report system health. | [Service management](runtime/service_support.py) / [boot configuration](bringup/board/install_interaction_boot.py) |
 
-### Running the already provisioned board
+### Board operation
 
-Boot with an empty platform, visit `http://<board-ip>:8080`, fix the camera and select the platform ROI. Operate one object at a time.
+On a BeagleBone AI-64 with the sensing and vision services installed, boot with an empty platform, visit `http://<board-ip>:8080`, fix the camera and select the platform ROI. Operate one object at a time.
 
 Check system status:
 
@@ -203,21 +203,21 @@ To restart the board, run `sudo reboot`.
 
 | Directory | Contents |
 |---|---|
-| [`runtime/`](runtime/) | Python sources collected from the boot-validated service version |
+| [`runtime/`](runtime/) | Python services for sensing, vision, events and the web interface |
 | [`native/`](native/) | HailoRT C++ inference worker |
 | [`firmware/`](firmware/) | R5F/C71 project sources, relevant PDK overrides and linker configuration |
 | [`model-pipelines/`](model-pipelines/) | Both conversion pipelines, configuration and environment manifests |
 | [`bringup/`](bringup/) | Boot installer and its original program inputs |
 | [`deploy/`](deploy/) | Service units from the validated deployment |
 | [`evidence/`](evidence/) | Original export, compilation, validation and boot records |
-| [`provenance/`](provenance/) | Source mappings, SHA256 values and exclusion reasons |
+| [`provenance/`](provenance/) | Source mappings, original and published file hashes (SHA256), and exclusion reasons |
 | [`tests/`](tests/) | Hardware-independent state/timing regression tests |
 
-This release preserves **auditable implementation sources and a validated deployment baseline**. Historical build scripts retain their original workspace layout, artifact hashes and phase gates; they are not yet a relocatable clean-machine installer. TI/Hailo SDKs, compilers, binary models, calibration images and personal recordings are not bundled. [Operations and reproduction](docs/operations.md) describes prerequisites, required artifacts and remaining packaging gaps.
+To rebuild on a new host, install the specified TI and Hailo toolchains, create the workspace paths used by the scripts, and supply the model weights and calibration images you are authorized to use. Each tool checks its upstream artifacts. The repository provides source, configuration and deployment records; SDKs, compilers, binary models and personal images are supplied separately. [Operations and reproduction](docs/operations.md) lists tool versions, board paths and device-tree requirements.
 
 ### Interpretation limits
 
-- The platform detects presence, without claiming calibrated mass accuracy in grams.
+- The load cell reports occupied or empty. It does not provide a calibrated mass reading in grams.
 - Infrared measurements describe surface temperature within the sensor's field of view, not core body temperature. They are not automatically registered to a specific detected object.
 - Wrist proximity is visual evidence, not proof of physical contact, removal causation or user identity.
 - The application tracks one person and handles one platform object at a time. Occlusion, leaving the frame or low confidence can remove visible joints.

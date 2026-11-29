@@ -24,7 +24,7 @@ source = ROOT / 'artifacts/yolov8n_hailo8l.quantized.har'
 info = json.loads((ROOT / 'reports/quantize-report.json').read_text())
 
 if digest(source) != EXPECTED or info['har_sha256'] != EXPECTED:
-    raise SystemExit('量化 HAR 與剛才測試的版本不同。')
+    raise SystemExit('量化 HAR 或量化報告的雜湊與指定版本不符。')
 if info.get('hw_arch') != 'hailo8l':
     raise SystemExit('量化紀錄的硬體目標不是 Hailo-8L。')
 
@@ -35,7 +35,7 @@ compiled_har = ROOT / 'artifacts/yolov8n_custom_hailo8l_compiled_model.har'
 
 print('來源：', source, flush=True)
 print('目標：Hailo-8L', flush=True)
-print('開始編譯，請保持終端機開啟……', flush=True)
+print('開始編譯 Hailo-8L 執行檔（HEF）……', flush=True)
 started = time.monotonic()
 
 runner = ClientRunner(har=str(source), hw_arch='hailo8l')
@@ -72,7 +72,7 @@ report_path.write_text(
     encoding='utf-8'
 )
 
-print('\nPASS：HEF 編譯完成；接下來進行板端驗證。', flush=True)
+print('\nPASS：Hailo-8L 的 HEF 已產生；板端串流由 HailoRT 另測。', flush=True)
 print('檔案：', hef_path)
 print('大小：', round(report['hef_bytes'] / 1024**2, 2), 'MiB')
 print('SHA256：', report['hef_sha256'])

@@ -1,8 +1,8 @@
 # 模型與主機建置程式 / Models and host-side builds
 
-此處保存成功開發流程中的實際腳本。模型轉換與 SDK API 說明見[模型文件](../docs/model-pipelines.md)，環境與重建條件見[操作文件](../docs/operations.md)。
+本目錄提供物件偵測與人體姿態兩條建置流程。表中列出每個階段執行的工具；模型匯出、主機驗證與板端部署各有獨立輸出。模型轉換與 SDK API 說明見[模型文件](../docs/model-pipelines.md)，環境與重建條件見[操作文件](../docs/operations.md)。
 
-These are the actual development scripts. Read the pipeline and reproduction documents before execution; paths and prerequisite reports are intentionally preserved.
+The table lists host tools for the detector and pose pipelines. Model export, host comparison and board deployment produce separate artifacts. See [model conversion](../docs/model-pipelines.md) and [rebuild requirements](../docs/operations.md) for inputs and paths.
 
 | 順序 / Stage | Hailo | TI pose |
 |---|---|---|

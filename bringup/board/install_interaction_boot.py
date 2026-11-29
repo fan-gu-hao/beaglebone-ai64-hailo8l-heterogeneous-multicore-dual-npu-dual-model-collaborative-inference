@@ -73,12 +73,12 @@ def core(name):
     found = [p for p in Path('/sys/class/remoteproc').glob('remoteproc*')
              if read(p / 'name') == name]
     if len(found) != 1:
-        raise RuntimeError('尚未找到核心：' + name)
+        raise RuntimeError('找不到唯一符合名稱的遠端核心：' + name)
     return found[0]
 
 def wait(check, timeout):
     end = time.monotonic() + timeout
-    last = '資料尚未就緒'
+    last = '就緒條件不符'
     while time.monotonic() < end:
         try:
             if check():
@@ -122,7 +122,7 @@ def rezero(pid):
             started = True
         return started and sensor_ready()
     wait(finished, 90)
-    print('重新歸零完成，R5F 持續運行。', flush=True)
+    print('秤台已重新歸零，R5F 持續運行。', flush=True)
 
 def status():
     good = True
@@ -162,7 +162,7 @@ if __name__ == '__main__':
             devices(sys.argv[2])
         elif sys.argv[1] == 'ready':
             wait(sensor_ready, 120)
-            print('自動歸零完成，感測資料已就緒。', flush=True)
+            print('空秤基準已建立，感測資料可用。', flush=True)
         elif sys.argv[1] == 'status':
             status()
         elif sys.argv[1] == 'zero':
@@ -195,6 +195,30 @@ EXPECTED_SOURCES = {
         '407386bba6c342cd5eff6e6588cdcb2d8b0552fbcf9aba209d595e9119741b96',
     'interaction_sensor_io.py':
         '3c91785c3a4c48c5e000fabdb34449a508f2070de7acbeb65a0b6aaa06d206f4',
+}
+
+# Keep the captured installer inputs and their SHA256 checks intact.
+# Apply operator-facing text during the existing source-to-service conversion.
+SERVICE_LABELS = {
+    "c71_pose_client.py": (
+        ("推論完成回覆不符。", "推論回覆的格式、影格編號或輸出長度不符。"),
+    ),
+    "interaction_actions.py": (
+        ("尚未確認手腕接近", "此影格無足夠的手腕接近證據"),
+    ),
+    "interaction_app.py": (
+        ("影像正常；感測器尚未就緒或資料逾時", "影像正常；感測資料無效或逾時"),
+    ),
+    "interaction_fusion.py": (
+        ("再點選對角，完成區域設定。", "再點選對角以設定秤台範圍。"),
+    ),
+    "interaction_sensor_io.py": (
+        ("尚未取得溫度", "等待第一筆溫度讀值"),
+    ),
+    "interaction_sensors.py": (
+        ("R5F 清理未完成：", "R5F 停止或韌體還原失敗："),
+        ("，請貼回狀態。", "，無法啟動感測韌體。"),
+    ),
 }
 
 def need(condition, message):
@@ -283,6 +307,8 @@ class ServiceVersion(ast.NodeTransformer):
 
     def visit_Constant(self, node):
         if isinstance(node.value, str):
+            for old, new in SERVICE_LABELS.get(self.name, ()):
+                node.value = node.value.replace(old, new)
             if self.name == 'interaction_sensors.py':
                 node.value = node.value.replace(
                     '空秤取樣約 7 秒', '正在暖機及取樣建立零點'
@@ -370,7 +396,7 @@ RestartSec=5
     )
     target = '''# BBAI64 interaction autostart v1
 [Unit]
-Description=BBAI64 complete interaction demonstration
+Description=BBAI64 interaction sensing and vision services
 Wants=bbai64-interaction-sensors.service bbai64-interaction-vision.service
 After=bbai64-interaction-sensors.service bbai64-interaction-vision.service
 
@@ -438,7 +464,7 @@ def main():
         need(
             probe.stdout.strip() not in
             ('active', 'activating', 'deactivating', 'reloading'),
-            '服務正在使用，請先貼回狀態：' + name
+            '服務正在使用，安裝已停止：' + name
         )
         path = unit_root / name
         need(not path.is_symlink(), '服務路徑是既有連結：' + name)

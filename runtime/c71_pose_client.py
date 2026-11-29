@@ -143,7 +143,7 @@ class PoseClient:
         uploaded = time.monotonic()
         result = self.rpc(f'POSE,RUN,{frame}', 120).rstrip(b'\x00').decode().split(',')
         finished = time.monotonic()
-        need(len(result) == 6 and result[:2] == ['POSE', 'DONE'] and (int(result[2]) == frame) and (int(result[3]) == OUTPUT_BYTES), '推論完成回覆不符。')
+        need(len(result) == 6 and result[:2] == ['POSE', 'DONE'] and (int(result[2]) == frame) and (int(result[3]) == OUTPUT_BYTES), '推論回覆的格式、影格編號或輸出長度不符。')
         scale, cycles = (float(result[4]), int(result[5]))
         need(math.isfinite(scale) and scale > 0 and (cycles >= 0), '推論數值格式不符。')
         packed = self.rpc(f'POSE,KEYS,{frame}')

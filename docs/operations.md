@@ -2,7 +2,7 @@
 
 [首頁 / Home](../README.md)
 
-## 目前已部署的板子 / Existing deployment
+## 板端操作 / Board operation
 
 先保持秤台空載，再開機；自動歸零需要暖機與取樣。網頁位於 `http://<板子IP>:8080`。目前固定使用 Logitech C270 的裝置識別路徑，並非每次開機猜測 `/dev/video0`。
 
@@ -64,7 +64,7 @@ These are the actual paths consumed by the validated code. Binaries are external
 |---|---|
 | `/home/debian/interaction_demo/service-current/` | 服務版本連結；九個 Python 程式 / Service-version symlink |
 | `/home/debian/interaction_demo/hailo_worker` | 原生 Hailo C++ 工作程式 / Native worker |
-| `/home/debian/interaction_demo/models/yolov8n_custom_hailo8l-317500776eaf.hef` | 本次自行編譯的 HEF / Compiled detector |
+| `/home/debian/interaction_demo/models/yolov8n_custom_hailo8l-317500776eaf.hef` | Hailo-8L 物件偵測模型 / Compiled detector |
 | `/home/debian/hx711-mcu2_0.elf` | R5F 感測韌體 / Sensing firmware |
 | `/home/debian/c71-pose-v2.xe71` | C71 模型與服務 / Pose firmware |
 | `/home/debian/c71-pose-v2-build.json` | 對應韌體建置資訊 / Firmware manifest |
@@ -76,20 +76,20 @@ These are the actual paths consumed by the validated code. Binaries are external
 
 The saved ROI is an example for that camera placement. The historical active-model manifest predates the final service entry point; the systemd vision entry is `interaction_actions.py`.
 
-## 重建路徑與現有限制 / Reproduction path and current limits
+## 在新主機與板子上重建 / Rebuilding on a new host and board
 
-本倉庫是獨立的實作來源與證據集合，**沒有宣稱在空白電腦複製後即可一鍵完成所有 SDK 安裝、資料收集與裝置樹修改**。腳本保留原工作目錄與檢查點，以利與既有成果對照；不應刪除雜湊檢查來強行繼續。
+重建分為主機端模型轉換與板端部署。主機需另行安裝指定版本的開發套件、準備校正影像，並依腳本設定工作目錄；板子需套用相符的裝置樹。各階段以報告及 SHA256 辨識輸入，雜湊不符時請核對來源及版本。
 
-This repository is a standalone implementation/evidence collection, not a clean-machine installer. Scripts preserve original workspace and checkpoint assumptions. Do not remove integrity gates merely to force a later stage to run.
+Rebuilding spans host-side model conversion and board deployment. Install the specified SDKs, supply calibration images, use the scripts' workspace layout and configure the board's device tree. Each stage identifies its inputs by report and SHA256; a mismatch calls for checking the source and version.
 
 建議依下列順序重建 / Rebuild in this order:
 
 1. **環境 / Environment**：取得與版本表相符的 TI SDK、工具鏈及 Hailo DFC；依 `model-pipelines/*/environment/` 建立獨立環境。這些清單是紀錄，不是通用安裝鎖定檔。
-2. **模型 / Models**：依兩條模型文件重新匯出與校正。自行收集影像，保留校正／驗證分離。未公開原拍攝照片，因此重新校正的模型雜湊可能不同。
+2. **模型 / Models**：依兩條模型文件重新匯出與校正。自行收集影像，保留校正／驗證分離。原始拍攝照片不隨庫散布；更換校正資料可能產生不同的模型雜湊。
 3. **韌體 / Firmware**：將 `firmware/*/pdk-overrides/` 套用到各自的 SDK 副本。主機階段腳本位於 `model-pipelines/pose/`；它們依賴上一階段報告、模型封裝及既有 PDK 工作樹。重新產生模型資產後更新相符的建置報告與完整版本檢查。
-4. **板級配置 / Board configuration**：建立與 C71 連結配置相符的裝置樹記憶體保留，重啟後查核；本次生成的 DTB 與一次性修改腳本未在來源包中，僅保留配置記錄。不能從位址表直接推定新板已準備好。
-5. **板端執行 / Runtime**：備妥上表產物與驅動。先完成 Hailo 串流及 C71 固定影像、外部傳圖比較，再啟動整合畫面。
-6. **開機服務 / Autostart**：使用已收錄的安裝器與其手動程式基準。安裝器是原配置的精確版本，會核對產物 SHA256、已存在檔案及服務狀態；新產物需先完成相同驗證再產生匹配設定。
+4. **板級配置 / Board configuration**：建立與 C71 連結配置相符的裝置樹記憶體保留，重啟後查核；儲存庫提供配置紀錄；裝置樹二進位檔（DTB）及當時使用的修改腳本不隨庫散布。請在新板重開機後檢查實際保留區域。
+5. **板端執行 / Runtime**：備妥上表產物與驅動。先測 Hailo 串流，再以固定影像及外部傳圖核對 C71 輸出；兩者均符合預期後啟動整合服務。
+6. **開機服務 / Autostart**：使用已收錄的安裝器與其手動程式基準。安裝器核對產物 SHA256、既有檔案與服務狀態。若更換模型或韌體，先用相同測試核對新產物，再為該版本產生相符的部署設定。
 
 The original host roots are `~/hailo-model-build/yolov8n-v1` and `~/ti/bbai64-bringup/pose-mobilenetv2-v1`. Pose firmware builds additionally depend on the TI SDK beneath `~/ti/bbai64-bringup/sdk-08.00.00.12/`. Generated reports retain these paths as provenance. The generated `bb_pose_assets.c` is intentionally absent: it embeds model/test-image bytes and must be regenerated from valid local inputs.
 
@@ -116,6 +116,14 @@ Adjust include/library locations to the HailoRT installation. This command does 
 
 ```bash
 python3 tools/check_repository.py
+```
+
+[原始來源清單](../provenance/source-manifest.json)保留匯入時的 SHA256；[發布版本清單](../provenance/published-source.json)另記文案修訂檔的雜湊。在含完整歷史的 Git 工作目錄，可一併核對修訂檔的原始內容。安裝器使用的手動基準檔、模型與韌體的版本檢查沿用原配置。
+
+The source manifest identifies the imported bytes. The published-source manifest separately identifies files with revised operator messages. To verify both editions in a full-history clone:
+
+```bash
+python3 tools/check_repository.py --verify-source-tree
 ```
 
 功能回歸測試只需 NumPy / Logic regression tests require only NumPy:

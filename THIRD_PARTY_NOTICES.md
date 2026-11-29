@@ -22,6 +22,6 @@ TI overrides are not an independently authored driver stack. Some conditional br
 
 Checkpoints, calibration images, complete vendor SDKs, linked firmware and compiled models are not distributed here. Links and hashes provide provenance, not new permissions over upstream content.
 
-本專案自訂程式目前未指定額外的統一開源授權；公開展示原始碼不代表所有檔案皆適用 MIT、Apache 或其他特定授權。
+本專案的自訂程式沒有統一的開源授權。原始碼公開可供閱讀；各檔案的授權以其所附條款為準。
 
-No additional uniform open-source license has been selected for project-specific code. Public source visibility does not imply that all files are MIT-, Apache- or otherwise uniformly licensed.
+There is no project-wide open-source license for the project-specific code. Public visibility does not grant a blanket license; individual file notices apply where provided.

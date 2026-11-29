@@ -8,9 +8,9 @@
 
 以 BeagleBone AI-64 為核心，將 **A72 Linux、Hailo-8L、TI C71／MMA 與 R5F** 組成具有明確運算分工的嵌入式 AI 系統。作品以桌面互動感測台呈現：攝影機辨識人物與物品、姿態模型追蹤人體關節、荷重感測判定物品放置與移除，並同步顯示紅外線表面溫度。
 
-**專案的核心工作是打通板級支援、模型部署、遠端核心韌體與 Linux 應用之間的整合路徑。** 從兩組預訓練權重的匯出、校正、量化與編譯，到 C71 推論服務、R5F 感測韌體、裝置樹保留記憶體、連結配置、快取管理與跨核心通訊，再將這些能力接成開機自動運行的系統服務。
+兩組預訓練模型分別由 Hailo 與 TI 工具鏈匯出、校正、量化及編譯。Linux 透過裝置樹保留 C71 推論所需的記憶體，韌體依相同配置連結並管理快取。開機後，影像與感測服務透過跨核心訊息分別呼叫 C71 和 R5F。
 
-兩個模型具有前後相依的資料流：Hailo 的人物偵測框決定 TI 姿態模型的裁切區域，姿態輸出的手腕線索再與荷重變化、物品類別及時間資訊結合。系統同時處理非同步推論、座標還原、資料過期、遮擋與感測先於影像辨識完成等實際整合問題。
+兩個模型具有前後相依的資料流：Hailo 的人物偵測框決定 TI 姿態模型的裁切區域，姿態輸出的手腕線索再與荷重變化、物品類別及時間資訊結合。荷重變化決定放置或移除事件。若放置時物品被手遮住，系統會短暫等候穩定的辨識結果；即使無法確認類別，這筆事件仍會保留。
 
 **作者：范家豪（Fan Chia-Hao）**
 
@@ -36,7 +36,7 @@
 | MLX90614 | 取得紅外線視野內的表面溫度 | Linux I2C 感測程式 |
 | USB 攝影機 C270 | 提供偵測與姿態模型共用的影像來源 | Linux 攝影機介面及穩定裝置識別路徑 |
 
-Linux 排程器管理 A72 上的應用工作；R5F 與 C71 執行各自載入的韌體。應用透過通訊協定協調不同核心，資料融合由 A72 完成。目前部署使用 MAIN R5F 與 C71；C66 不參與此應用，C71 啟動檢查也要求兩顆 C66 保持離線，以避免本配置的共享資源衝突。
+Linux 排程器管理 A72 上的應用工作；R5F 與 C71 執行各自載入的韌體。A72 透過跨核心訊息協調運算，並融合影像與感測資料。板端服務使用 MAIN R5F 與 C71；C66 不參與此應用，C71 啟動檢查也要求兩顆 C66 保持離線，以避免本配置的共享資源衝突。
 
 ### 協同推論資料流
 
@@ -44,7 +44,7 @@ Linux 排程器管理 A72 上的應用工作；R5F 與 C71 執行各自載入的
 
 ### 板級支援與 C71 推論韌體
 
-**讓模型在 C71／MMA 執行，需要同時完成 Linux 與遠端韌體兩側的記憶體配置。** 本專案整合 TI 平台開發套件（PDK）、SYS/BIOS、深度學習執行環境（TIDL）與矩陣加速函式庫（MMALIB），建立可由 Linux 啟動及呼叫的姿態服務。
+**C71／MMA 的姿態服務使用 Linux 預留的記憶體，韌體的連結配置必須與該區域一致。** 本專案整合 TI 平台開發套件（PDK）、SYS/BIOS、深度學習執行環境（TIDL）與矩陣加速函式庫（MMALIB），建立可由 Linux 啟動及呼叫的姿態服務。
 
 - **記憶體所有權：** 以裝置樹（Device Tree）保留額外 128 MiB DDR，核對它已排除於 Linux 一般記憶體，並確認 C71 的 `memory-region` 實際引用該區域；片上共享記憶體（MSMC SRAM）另保留給推論使用。
 - **韌體配置：** 協調連結器區段、16 KiB 向量表保留槽、模型資產與 96 MiB TIDL 堆積區（heap），並使資源表、快取與記憶體管理單元（MMU）設定相互一致。
@@ -75,7 +75,7 @@ Linux 與 C71 之間使用自訂 `C71_TIDL_POSE_V2` 協定。一張姿態輸入�
 - 人物框經寬高比調整與仿射變換（affine transform）產生 192 × 256 姿態裁切；關節結果經反向變換還原到原始影像。
 - Hailo 使用原生 C++ 子行程，Python 透過影像輸入與 JSON 結果介面協調；姿態則由專用工作執行緒呼叫 C71。
 - 姿態工作佇列只保留**最新一筆待處理工作**，並丟棄過期工作，避免推論較慢時持續累積舊影像。
-- 已送出的工作保留自己的影像、人物框與轉換參數；完成後將骨架畫在對應影像上，避免把上一張的關節套到下一張。
+- 每筆推論請求都保留來源影像、人物框與轉換參數；收到關節座標後，把骨架畫回同一張影像，避免把上一張的關節套到下一張。
 - 使用單調時間（monotonic time）、感測程序身分與關注區域（ROI）版本判斷資料有效性；服務重啟或區域變更後，舊資料不直接延續成新的事件證據。
 
 實作入口：[影像與姿態排程](runtime/interaction_pose_app.py)、[Hailo C++ 工作程式](native/hailo_worker.cpp)、[時序融合](runtime/interaction_fusion.py)。
@@ -123,7 +123,7 @@ Linux 與 C71 之間使用自訂 `C71_TIDL_POSE_V2` 協定。一張姿態輸入�
 | 硬體編譯 | `yolov8n_custom_hailo8l.hef` | `ClientRunner.compile` | Hailo-8L 資源配置，編譯為三個執行脈絡（contexts） |
 | 板端推論 | HEF | HailoRT C++ `Hef`、`VDevice`、`InferVStreams` | 載入、輸入串流、推論及偵測後處理 |
 
-**Hailo 路徑：** 匯出 ONNX 後指定 YOLO 的六個偵測輸出頭，建立 Hailo 封存表示（HAR），以模型腳本配置正規化、分數轉換及非極大值抑制（NMS），完成校正與量化感知微調後編譯為 HEF。板端使用 UINT8 影像介面，前處理與模型內正規化保持一致。
+**Hailo 路徑：** 匯出 ONNX 後指定 YOLO 的六個偵測輸出頭，建立 Hailo 封存表示（HAR），以模型腳本配置正規化、分數轉換及非極大值抑制（NMS），以校正影像進行量化感知微調，再編譯為 HEF。板端使用 UINT8 影像介面，前處理與模型內正規化保持一致。
 
 #### TI C71／MMA：人體姿態轉換流程
 
@@ -138,17 +138,17 @@ Linux 與 C71 之間使用自訂 `C71_TIDL_POSE_V2` 協定。一張姿態輸入�
 | 韌體連結 | `c71-pose-v2.xe71` | TI C7000 編譯器、PDK IPC、SYS/BIOS、TIDL、MMALIB |
 | 執行 | 17 個關節 | C71 服務、MMA、RPMsg 客戶端 |
 
-**TI 路徑：** 先核對 ONNX 與 TI 浮點主機模擬，再以人物裁切資料完成 INT8 校正與目標圖編譯。部署時將網路與介面描述轉成韌體可使用的模型資產，使用 C7x 工具鏈將 TIDL、MMALIB 與姿態服務連結成韌體，並依輸出描述解碼熱圖。
+**TI 路徑：** 先核對 ONNX 與 TI 浮點主機模擬，再以人物裁切影像校正 INT8 模型並編譯目標圖。部署時將網路與介面描述轉成韌體可使用的模型資產，使用 C7x 工具鏈將 TIDL、MMALIB 與姿態服務連結成韌體，並依輸出描述解碼熱圖。
 
-這次使用的是預訓練類別；量化微調用於降低數值轉換誤差，沒有另行訓練新的物品類別。Hailo 的偵測後處理以 HEF 描述並由所選的 HailoRT CPU 後處理執行。完整流程見[模型轉換文件](docs/model-pipelines.md)。
+偵測器沿用預訓練的物品類別；量化微調用於降低模型轉換的數值誤差。Hailo 的偵測後處理以 HEF 描述並由所選的 HailoRT CPU 後處理執行。完整流程見[模型轉換文件](docs/model-pipelines.md)。
 
-### 從原型到常駐服務的整合處理
+### 常駐服務的設計與故障處理
 
-| 整合問題 | 本專案採用的處理 |
+| 運行條件 | 系統處理方式 |
 |---|---|
 | 遠端核心與周邊的 Linux 編號可能變動 | 依硬體名稱、裝置樹控制器與穩定裝置路徑尋找核心、I2C 與攝影機 |
 | C71 模型需要額外記憶體與不同張量布局 | 對齊裝置樹、連結配置、資源表、快取與 TIDL 介面描述，啟動前查核實際配置 |
-| 內嵌測試影像不足以代表即時應用 | 增加外部影像分塊上傳與完整性檢查，保留原圖／翻轉／恢復原圖的驗證路徑 |
+| 攝影機持續提供不同影格 | 分塊上傳外部影像並檢查完整性，保留原圖／翻轉／恢復原圖的驗證路徑 |
 | 非同步姿態可能造成影格錯配及顯示延遲 | 最新待處理工作、工作過期檢查、同影格繪圖及反向座標投影 |
 | 人物切換、關節閃動與遮擋 | 人物延續追蹤、動態平滑、可信度遲滯與有限時間保留 |
 | 開機時需要協調感測與影像的啟動順序 | 將感測與影像拆成兩個系統服務，檢查裝置是否就緒、執行空秤歸零，並監測核心狀態與影格更新 |
@@ -157,24 +157,24 @@ Linux 與 C71 之間使用自訂 `C71_TIDL_POSE_V2` 協定。一張姿態輸入�
 
 整合過程與原因見[開發紀錄](docs/development-notes.md)；測試方法與原始證據集中於[驗證文件](docs/validation.md)。
 
-### 技術實作與程式入口
+### 系統模組與原始碼
 
-| 實作範圍 | 本專案完成的工作 | 來源 |
+| 系統模組 | 主要職責 | 程式與設定位置 |
 |---|---|---|
-| 異質多核心分工 | A72/Linux、Hailo-8L、C71/MMA、R5F 各自負責應用、偵測、姿態與感測 | [架構與資料流](docs/architecture.md) |
-| Hailo 完整模型轉換 | PyTorch → ONNX → HAR → 量化感知微調 → HEF；校驗各階段產物 | [Hailo 轉換程式](model-pipelines/hailo/) |
-| TI 完整模型轉換 | MMPose 權重 → ONNX → TI 浮點模擬 → INT8 校正 → 裝置圖編譯 | [TI 轉換程式](model-pipelines/pose/) |
-| C71 自訂推論服務 | 連結 TIDL／MMALIB、模型資產、記憶體分配、快取與張量間距處理 | [C71 服務](firmware/c71/pdk-overrides/ti/drv/ipc/examples/common/src/bb_pose_service.c) |
-| 板級與記憶體整合 | 裝置樹保留 DDR／MSMC，設定連結區段、向量表與遠端核心資源表 | [記憶體配置](docs/architecture.md#記憶體與遠端核心--memory-and-remote-processors) |
-| 跨核心影像傳輸 | RPMsg 分塊傳圖、影像編號、位移檢查、CRC32 與關節回傳 | [韌體傳輸](firmware/c71/pdk-overrides/ti/drv/ipc/examples/common/src/bb_pose_transport_v2.inc)／[Linux 客戶端](runtime/c71_pose_client.py) |
-| R5F 即時感測 | HX711 24 位元讀取、時脈脈衝保護、序號與計時檢查 | [HX711 韌體](firmware/r5f/pdk-overrides/ti/drv/ipc/examples/common/src/bb_hx711_v1.h) |
-| 多行程與多執行緒 | 獨立感測服務、Hailo C++ 行程、姿態工作執行緒、最新影格佇列與網頁服務 | [影像排程](runtime/interaction_pose_app.py)／[C++ 工作程式](native/hailo_worker.cpp) |
-| 姿態穩定與事件融合 | 人物延續追蹤、動態濾波、關節狀態、手腕時間窗、物品分類延遲確認 | [姿態穩定](runtime/interaction_pose_stable.py)／[互動事件](runtime/interaction_actions.py)／[融合狀態機](runtime/interaction_fusion.py) |
-| 部署與維運 | 系統服務、裝置就緒檢查、開機歸零、訊號歸零、紀錄輪替與健康檢查 | [服務支援](runtime/service_support.py)／[自動啟動安裝器](bringup/board/install_interaction_boot.py) |
+| 運算分工 | A72 協調兩個模型；Hailo-8L 偵測人物與物品，C71／MMA 估測姿態，R5F 取樣荷重 | [架構與資料流](docs/architecture.md) |
+| Hailo 物件偵測模型 | 將 YOLOv8n 從 PyTorch 匯出為 ONNX，解析、量化微調並編譯為 Hailo-8L 使用的 HEF | [模型轉換工具](model-pipelines/hailo/) |
+| TI 人體姿態模型 | 匯出 MMPose 權重，以 TI 主機模擬核對浮點輸出，再用人物裁切影像校正 INT8 模型並編譯目標圖 | [姿態模型工具](model-pipelines/pose/) |
+| C71 姿態服務 | 載入模型、配置 TIDL 記憶體、依張量間距讀寫資料，將輸出熱圖解碼為關節座標 | [推論服務](firmware/c71/pdk-overrides/ti/drv/ipc/examples/common/src/bb_pose_service.c) |
+| 板級記憶體 | 讓 Linux 保留的 DDR／MSMC 區域與韌體的連結區段、向量表及資源表一致 | [記憶體配置](docs/architecture.md#記憶體與遠端核心--memory-and-remote-processors)／[連結腳本](firmware/c71/pdk-overrides/ti/drv/ipc/examples/common/j721e/linker_c7x_c7x_1_sysbios.lds) |
+| 跨核心影像傳輸 | 以跨核心訊息（RPMsg）分塊傳圖，核對影格編號、位移及 CRC32，將關節結果送回 Linux | [韌體端](firmware/c71/pdk-overrides/ti/drv/ipc/examples/common/src/bb_pose_transport_v2.inc)／[Linux 客戶端](runtime/c71_pose_client.py) |
+| 秤台與紅外線感測 | R5F 控制 HX711 時脈並回傳 24 位元荷重樣本；Linux 透過 I2C 讀取 MLX90614 溫度 | [荷重韌體](firmware/r5f/pdk-overrides/ti/drv/ipc/examples/common/src/bb_hx711_v1.h)／[溫度讀取](runtime/interaction_sensor_io.py) |
+| 影像擷取與推論排程 | 將攝影機影格送入 Hailo 工作行程，把人物裁切交給 C71 姿態執行緒，依影格編號配對結果 | [影像排程](runtime/interaction_pose_app.py)／[Hailo 工作程式](native/hailo_worker.cpp) |
+| 姿態追蹤與事件融合 | 平滑同一人物的關節，依荷重變化記錄放置或移除，再附上穩定的物品類別及時間窗內的手腕線索 | [姿態追蹤](runtime/interaction_pose_stable.py)／[事件判定](runtime/interaction_actions.py)／[融合狀態機](runtime/interaction_fusion.py) |
+| 開機服務與維運 | 依序啟動感測與影像服務，檢查裝置、執行空秤歸零、輪替紀錄並回報健康狀態 | [服務管理](runtime/service_support.py)／[啟動設定](bringup/board/install_interaction_boot.py) |
 
-### 在已完成部署的板子操作
+### 板端操作
 
-清空秤台後開機，開啟 `http://<板子 IP>:8080`。固定攝影機，再用網頁框選秤台上表面。每次操作一個物品。
+在已配置感測與影像服務的 BeagleBone AI-64 上，清空秤台後開機，開啟 `http://<板子 IP>:8080`。固定攝影機，再用網頁框選秤台上表面。每次操作一個物品。
 
 ```bash
 sudo python3 -u "$HOME/interaction_demo/service-current/service_support.py" status
@@ -201,24 +201,24 @@ sudo journalctl -b \
 
 | 目錄 | 內容 |
 |---|---|
-| [`runtime/`](runtime/) | 從已通過開機驗證的服務版本收錄的 Python 程式 |
+| [`runtime/`](runtime/) | 感測、影像、事件與網頁服務的 Python 程式 |
 | [`native/`](native/) | HailoRT C++ 推論工作程式 |
 | [`firmware/`](firmware/) | R5F／C71 專案程式、所需 PDK 覆寫與連結配置 |
 | [`model-pipelines/`](model-pipelines/) | 兩條模型轉換程式、設定及環境套件紀錄 |
 | [`bringup/`](bringup/) | 自動啟動安裝器與其原始輸入程式 |
 | [`deploy/`](deploy/) | 實際驗證過的系統服務單元 |
 | [`evidence/`](evidence/) | 原始匯出、編譯、驗證及開機紀錄 |
-| [`provenance/`](provenance/) | 收錄檔案 SHA256、來源映射與未收錄檔案原因 |
+| [`provenance/`](provenance/) | 原始與發布版本的檔案雜湊（SHA256）、來源對照及排除項目 |
 | [`tests/`](tests/) | 不使用板子硬體的狀態與時序回歸測試 |
 
-本版保存**可查核的實作來源及已驗證部署基準**。主機建置程式保留當時的工作目錄、產物雜湊與階段檢查；尚未改造成任意路徑的一鍵安裝套件。TI SDK、編譯器、Hailo 安裝包、模型二進位、校正照片與個人拍攝內容不附在 Git 儲存庫。重建條件、必要產物與已知缺口見[操作與重建](docs/operations.md)。
+在新主機重建時，請先安裝指定版本的 TI 與 Hailo 工具鏈，依建置腳本建立工作目錄，並準備授權使用的模型權重與校正影像。各工具在匯入前核對上游產物的雜湊。儲存庫提供原始碼、設定與部署紀錄；開發套件、編譯器、模型二進位檔及個人拍攝影像由部署者另備。工具版本、板端檔案路徑及裝置樹要求見[操作與重建](docs/operations.md)。
 
 ### 使用邊界
 
-- 秤台判斷「有／無物品」，沒有宣稱公克精度。
+- 秤台依荷重變化判斷「有／無物品」；輸出為佔用狀態，不提供經校正的公克讀值。
 - 紅外線數值是感測器視野的表面溫度，不是人體核心溫度，也沒有由影像自動將溫度配準到特定物品。
 - 手腕接近表示影像線索，不能證明接觸、拿取因果或使用者身分。
-- 目前追蹤一位人物並操作一個秤台物品；遮擋、出畫與低可信度可能使關節不可見。
+- 系統一次追蹤一人，秤台一次辨識一件物品；遮擋、出畫與低可信度可能使關節不可見。
 - 網頁供受信任的本機網路展示，沒有帳號驗證或對外網路部署設定。
 
 [第三方來源與授權註記](THIRD_PARTY_NOTICES.md)

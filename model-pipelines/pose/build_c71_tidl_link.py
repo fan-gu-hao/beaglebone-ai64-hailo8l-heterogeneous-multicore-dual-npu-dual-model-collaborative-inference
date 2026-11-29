@@ -62,7 +62,7 @@ def main():
          and work.name.startswith('c71.'),
          '工作目錄不符。')
     need(pkg == work / 'pdk/packages',
-         '開發套件不是本次隔離副本。')
+         '開發套件路徑與指定的獨立工作目錄不符。')
 
     guard = (work / '.tidl-link.lock').open('a')
     fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -372,7 +372,7 @@ def main():
     print('資源表：', hex(resource[0][3]))
     print('目前 ELF 區段均在既有 C71 DDR 保留區：', fits_ddr)
     print('SHA256：', report['sha256'])
-    print('這是連結檢查版本，尚未加入模型載入與推論服務；尚未部署。')
+    print('此映像僅供主機檢查連結配置，不含模型載入或推論服務，也不會載入板子。')
     print('後續來源紀錄：', context)
 
 if __name__ == '__main__':

@@ -103,7 +103,7 @@ class HandEvidence:
             if near_names:
                 result['message'] = '、'.join(near_names) + '接近秤台（影像推定）'
             elif wrists:
-                result['message'] = '尚未確認手腕接近'
+                result['message'] = '此影格無足夠的手腕接近證據'
             if not sensor.get('usable'):
                 self.history.clear()
             elif near_names:
