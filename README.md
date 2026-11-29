@@ -2,6 +2,20 @@
 
 **繁體中文** | [English](README.en.md)
 
+## 異質多核心嵌入式 AI 系統：雙 NPU、雙模型協同推論與感測融合
+
+[系統架構](docs/architecture.md) · [模型轉換](docs/model-pipelines.md) · [操作與重建](docs/operations.md) · [實測與限制](docs/validation.md) · [開發紀錄](docs/development-notes.md)
+
+以 BeagleBone AI-64 為核心，將 **A72 Linux、Hailo-8L、TI C71／MMA 與 R5F** 組成具有明確運算分工的嵌入式 AI 系統。作品以桌面互動感測台呈現：攝影機辨識人物與物品、姿態模型追蹤人體關節、荷重感測判定物品放置與移除，並同步顯示紅外線表面溫度。
+
+**專案的核心工作是打通板級支援、模型部署、遠端核心韌體與 Linux 應用之間的整合路徑。** 從兩組預訓練權重的匯出、校正、量化與編譯，到 C71 推論服務、R5F 感測韌體、裝置樹保留記憶體、連結配置、快取管理與跨核心通訊，再將這些能力接成開機自動運行的系統服務。
+
+兩個模型具有前後相依的資料流：Hailo 的人物偵測框決定 TI 姿態模型的裁切區域，姿態輸出的手腕線索再與荷重變化、物品類別及時間資訊結合。系統同時處理非同步推論、座標還原、資料過期、遮擋與感測先於影像辨識完成等實際整合問題。
+
+**作者：范家豪（Fan Chia-Hao）**
+
+> 本專案的「雙 NPU」指 **Hailo-8L 與 TI MMA 兩個 AI 加速單元**。TI 姿態服務由 C71 DSP 執行 TIDL 並使用 MMA；C71 本身是 DSP，R5F 負責感測，沒有被計入第二顆 NPU。
+
 ## 技術關鍵字
 
 涵蓋本專案的板端整合、主機模型轉換、並行處理、感測融合、部署與驗證。
@@ -32,20 +46,6 @@
 | **網頁介面與資料格式** | HTTP、JSON、HTML、CSS、JavaScript、Canvas、Fetch API、HTTP 輪詢（Polling）、JPEG 編碼、Base64、互動式 ROI 設定、瀏覽器事件顯示 |
 | **系統部署與維運** | systemd Service／Target、開機自動啟動、裝置就緒檢查（Readiness Checks）、服務健康檢查（Health Checks）、SIGUSR1 訊號、不中斷韌體的重新歸零、有限次重試、JSONL 紀錄、紀錄輪替（Log Rotation）、journalctl、版本化部署 |
 | **來源管理與自動驗證** | Git／GitHub、GitHub Actions、持續整合（CI）、Python unittest、時序回歸測試（Temporal Regression Tests）、模擬時鐘（Fake Clock）、抽象語法樹（AST）隔離測試、來源完整性檢查、產物清單（Artifact Manifest）、語法檢查、文件連結檢查 |
-
-## 異質多核心嵌入式 AI 系統：雙 NPU、雙模型協同推論與感測融合
-
-[系統架構](docs/architecture.md) · [模型轉換](docs/model-pipelines.md) · [操作與重建](docs/operations.md) · [實測與限制](docs/validation.md) · [開發紀錄](docs/development-notes.md)
-
-以 BeagleBone AI-64 為核心，將 **A72 Linux、Hailo-8L、TI C71／MMA 與 R5F** 組成具有明確運算分工的嵌入式 AI 系統。作品以桌面互動感測台呈現：攝影機辨識人物與物品、姿態模型追蹤人體關節、荷重感測判定物品放置與移除，並同步顯示紅外線表面溫度。
-
-**專案的核心工作是打通板級支援、模型部署、遠端核心韌體與 Linux 應用之間的整合路徑。** 從兩組預訓練權重的匯出、校正、量化與編譯，到 C71 推論服務、R5F 感測韌體、裝置樹保留記憶體、連結配置、快取管理與跨核心通訊，再將這些能力接成開機自動運行的系統服務。
-
-兩個模型具有前後相依的資料流：Hailo 的人物偵測框決定 TI 姿態模型的裁切區域，姿態輸出的手腕線索再與荷重變化、物品類別及時間資訊結合。系統同時處理非同步推論、座標還原、資料過期、遮擋與感測先於影像辨識完成等實際整合問題。
-
-**作者：范家豪（Fan Chia-Hao）**
-
-> 本專案的「雙 NPU」指 **Hailo-8L 與 TI MMA 兩個 AI 加速單元**。TI 姿態服務由 C71 DSP 執行 TIDL 並使用 MMA；C71 本身是 DSP，R5F 負責感測，沒有被計入第二顆 NPU。
 
 ### 已完成的系統行為
 

@@ -2,6 +2,20 @@
 
 [繁體中文](README.md) | **English**
 
+## Heterogeneous Multicore Embedded AI System with Dual-NPU, Dual-Model Cooperative Inference and Sensor Fusion
+
+[Architecture](docs/architecture.md) · [Model pipelines](docs/model-pipelines.md) · [Operations and reproduction](docs/operations.md) · [Validation](docs/validation.md) · [Development notes](docs/development-notes.md)
+
+An embedded AI system built around BeagleBone AI-64, with **A72 Linux, Hailo-8L, TI C71/MMA and R5F** assigned distinct responsibilities. Its desktop interaction sensing application combines camera-based person and object detection, human pose estimation, load-based placement/removal detection and infrared surface temperature display.
+
+**The engineering work connects board support, model deployment, remote-core firmware and the Linux application.** It spans export, calibration, quantization and compilation of two pretrained models; a C71 inference service and R5F sensing firmware; device-tree memory reservations, linker placement, cache management and interprocessor communication; and deployment as services that start automatically at boot.
+
+The models form a dependent pipeline: Hailo's person bounding box determines the crop supplied to the TI pose model, and the resulting wrist observations are associated with load transitions, object classes and timing information. The application addresses asynchronous inference, coordinate projection, stale data, occlusion and sensor events that arrive before visual classification is ready.
+
+**Author: Fan Chia-Hao (范家豪).**
+
+> “Dual-NPU” refers to the **Hailo-8L and TI MMA acceleration units**. C71 is the DSP running the TIDL pose service and using MMA; R5F handles sensing. Neither C71 alone nor R5F is counted as an additional NPU.
+
 ## Technical keywords
 
 Technologies used in board integration, host-side model conversion, concurrent processing, sensor fusion, deployment and validation.
@@ -32,20 +46,6 @@ Technologies used in board integration, host-side model conversion, concurrent p
 | **Web interface and data formats** | HTTP, JSON, HTML, CSS, JavaScript, Canvas, Fetch API, HTTP Polling, JPEG Encoding, Base64, Interactive ROI Selection, Browser Event Display |
 | **Deployment and operations** | systemd Services/Targets, Automatic Boot Startup, Device Readiness Checks, Health Checks, SIGUSR1, Re-Tare without Firmware Restart, Bounded Retries, JSONL Logs, Log Rotation, journalctl, Versioned Deployment |
 | **Source management and automated checks** | Git/GitHub, GitHub Actions, Continuous Integration (CI), Python unittest, Temporal Regression Tests, Fake Clocks, AST-Based Test Isolation, Source Integrity Checks, Artifact Manifests, Syntax Checks, Document Link Checks |
-
-## Heterogeneous Multicore Embedded AI System with Dual-NPU, Dual-Model Cooperative Inference and Sensor Fusion
-
-[Architecture](docs/architecture.md) · [Model pipelines](docs/model-pipelines.md) · [Operations and reproduction](docs/operations.md) · [Validation](docs/validation.md) · [Development notes](docs/development-notes.md)
-
-An embedded AI system built around BeagleBone AI-64, with **A72 Linux, Hailo-8L, TI C71/MMA and R5F** assigned distinct responsibilities. Its desktop interaction sensing application combines camera-based person and object detection, human pose estimation, load-based placement/removal detection and infrared surface temperature display.
-
-**The engineering work connects board support, model deployment, remote-core firmware and the Linux application.** It spans export, calibration, quantization and compilation of two pretrained models; a C71 inference service and R5F sensing firmware; device-tree memory reservations, linker placement, cache management and interprocessor communication; and deployment as services that start automatically at boot.
-
-The models form a dependent pipeline: Hailo's person bounding box determines the crop supplied to the TI pose model, and the resulting wrist observations are associated with load transitions, object classes and timing information. The application addresses asynchronous inference, coordinate projection, stale data, occlusion and sensor events that arrive before visual classification is ready.
-
-**Author: Fan Chia-Hao (范家豪).**
-
-> “Dual-NPU” refers to the **Hailo-8L and TI MMA acceleration units**. C71 is the DSP running the TIDL pose service and using MMA; R5F handles sensing. Neither C71 alone nor R5F is counted as an additional NPU.
 
 ### Implemented system
 
