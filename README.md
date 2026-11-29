@@ -73,16 +73,25 @@ Linux 排程器管理 A72 上的應用工作；R5F 與 C71 執行各自載入的
 
 ```mermaid
 flowchart TD
-    Cam["USB 攝影機"] --> Host["A72 Linux：擷取與前處理"]
-    Host --> Hailo["Hailo-8L：YOLOv8n"]
+    Cam["`**C270** USB 攝影機`"] --> Host["`**A72** Linux：擷取與前處理`"]
+    Host --> Hailo["`**Hailo-8L**：YOLOv8n`"]
     Hailo --> Crop["人物框引導裁切"]
-    Crop --> TI["C71 + MMA：MobileNetV2 姿態"]
-    Hailo --> Fusion["A72：時間與狀態融合"]
+    Crop --> TI["`**C71 + MMA**：MobileNetV2 姿態`"]
+    Hailo --> Fusion["`**A72**：時間與狀態融合`"]
     TI --> Smooth["同一人物追蹤與關節平滑"]
     Smooth --> Fusion
-    Load["HX711：R5F 即時取樣"] --> Fusion
-    Temp["MLX90614：Linux I2C"] --> Fusion
+    Load["`**HX711**：**R5F** 即時取樣`"] --> Fusion
+    Temp["`**MLX90614**：Linux I2C`"] --> Fusion
     Fusion --> Web["網頁與事件紀錄"]
+
+    classDef hostHw fill:#1E40AF,stroke:#60A5FA,color:#FFFFFF,stroke-width:2px;
+    classDef detectHw fill:#166534,stroke:#4ADE80,color:#FFFFFF,stroke-width:2px;
+    classDef poseHw fill:#6B21A8,stroke:#C084FC,color:#FFFFFF,stroke-width:2px;
+    classDef inputHw fill:#854D0E,stroke:#FBBF24,color:#FFFFFF,stroke-width:2px;
+    class Host,Fusion hostHw;
+    class Hailo detectHw;
+    class TI poseHw;
+    class Cam,Load,Temp inputHw;
 ```
 
 ### 板級支援與 C71 推論韌體

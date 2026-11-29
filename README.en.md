@@ -73,16 +73,25 @@ The Linux scheduler manages application work on A72; R5F and C71 execute their s
 
 ```mermaid
 flowchart TD
-    Cam["USB camera"] --> Host["A72 Linux capture and preprocessing"]
-    Host --> Hailo["Hailo-8L YOLOv8n"]
+    Cam["`**C270** USB camera`"] --> Host["`**A72** Linux capture and preprocessing`"]
+    Host --> Hailo["`**Hailo-8L** YOLOv8n`"]
     Hailo --> Crop["Person-guided crop"]
-    Crop --> TI["C71 + MMA MobileNetV2 pose"]
-    Hailo --> Fusion["A72 temporal and state fusion"]
+    Crop --> TI["`**C71 + MMA** MobileNetV2 pose`"]
+    Hailo --> Fusion["`**A72** temporal and state fusion`"]
     TI --> Smooth["Person tracking and joint filtering"]
     Smooth --> Fusion
-    Load["HX711 via R5F"] --> Fusion
-    Temp["MLX90614 via Linux I2C"] --> Fusion
+    Load["`**HX711** via **R5F**`"] --> Fusion
+    Temp["`**MLX90614** via Linux I2C`"] --> Fusion
     Fusion --> Web["Browser and event log"]
+
+    classDef hostHw fill:#1E40AF,stroke:#60A5FA,color:#FFFFFF,stroke-width:2px;
+    classDef detectHw fill:#166534,stroke:#4ADE80,color:#FFFFFF,stroke-width:2px;
+    classDef poseHw fill:#6B21A8,stroke:#C084FC,color:#FFFFFF,stroke-width:2px;
+    classDef inputHw fill:#854D0E,stroke:#FBBF24,color:#FFFFFF,stroke-width:2px;
+    class Host,Fusion hostHw;
+    class Hailo detectHw;
+    class TI poseHw;
+    class Cam,Load,Temp inputHw;
 ```
 
 ### Board support and C71 inference firmware
