@@ -53,8 +53,8 @@ The models form a dependent pipeline: Hailo's person bounding box determines the
 - The browser shows detection boxes for people, bottles, cups and phones, alongside the pose skeleton, load presence, infrared surface temperature and recent interaction events.
 - Both deployed models are generated through the project's export, calibration, quantization and compilation pipelines, starting with pretrained checkpoints.
 - Person-guided affine cropping and inverse keypoint projection connect the models. Pose overlays use their corresponding image frame.
-- Person tracking, adaptive smoothing, confidence hysteresis and short joint holds reduce display flicker. Held points cannot generate new wrist evidence.
-- Load sensing determines physical presence; vision names the object when evidence is sufficient. Occlusion does not suppress an otherwise valid load event with an unconfirmed class.
+- Person tracking, adaptive smoothing, confidence hysteresis and brief joint holds reduce skeleton flicker.
+- Changes in load indicate when an object is placed on or removed from the platform. Camera detections supply the object label.
 
 ### Compute and hardware responsibilities
 
@@ -135,7 +135,7 @@ Event interpretation combines three sources with distinct meanings:
 | Object detections | Associate an object class with placement/removal events | Platform ROI, one candidate, temporal class stability and delayed confirmation |
 | Human keypoints | Add evidence that a wrist was near the platform around an event | Bounding-box IoU tracking, One Euro filtering, joint-confidence state and a bounded event window |
 
-When the load changes before the object becomes visible, the state machine allows a short classification window. If evidence remains insufficient, it preserves the event with an unconfirmed class. The pose display can briefly hold joints to reduce flicker, but **held joints cannot generate new wrist-proximity evidence**. Display smoothing and event interpretation therefore use different validity rules.
+For placement, the system waits up to two seconds for a stable object label. For removal, it uses the last stable label if it is still recent. If occlusion or another issue prevents identification, the placement or removal is still recorded with an unconfirmed class. The display can briefly hold joint positions to reduce flicker; only fresh wrist observations within the event window count as evidence that a wrist was near the platform.
 
 Source: [R5F HX711 firmware](firmware/r5f/pdk-overrides/ti/drv/ipc/examples/common/src/bb_hx711_v1.h), [sensor service](runtime/interaction_sensors.py), [pose stability](runtime/interaction_pose_stable.py), [fusion state machine](runtime/interaction_fusion.py) and [interaction events](runtime/interaction_actions.py).
 
@@ -194,8 +194,7 @@ Pretrained classes are retained. Quantization fine-tuning reduces conversion err
 | An embedded test image is insufficient for a live application | Add chunked external-image upload and integrity checks; retain original/mirrored/restored-image validation |
 | Asynchronous pose results can mismatch frames or accumulate delay | Keep the latest pending job, reject stale work, draw on the matching frame and apply inverse coordinate projection |
 | Person switching, joint flicker and occlusion disrupt the display | Maintain person continuity, adaptive smoothing, confidence hysteresis and bounded joint holds |
-| Sensor events can precede classification, while old joints can mislead interpretation | Delay class confirmation, preserve unconfirmed events and check fresh wrist evidence within the event window |
-| Manual startup is difficult to maintain, and remote-core restarts have state constraints | Separate sensing and vision services; add device readiness, boot tare, controlled reconnection and health checks |
+| Sensing and vision must start in order at boot | Use separate services, check device readiness, tare the empty platform and monitor remote-core state and frame updates |
 
 Sensing and vision run as separate systemd services with their own logs. The sensor service can re-tare without stopping R5F; vision uses bounded retries; and closing the C71 client leaves firmware running for later reconnection. Health checks cover service state, remote processors, sensor validity and continued frame updates.
 
@@ -241,7 +240,7 @@ sudo journalctl -b \
   -n 80 --no-pager
 ```
 
-Use `sudo reboot` for a board restart. R5F warm stop/start failures were observed, so the sensing service deliberately has no unrestricted restart loop.
+To restart the board, run `sudo reboot`.
 
 ### Repository and reproduction scope
 
