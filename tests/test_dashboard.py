@@ -77,7 +77,8 @@ async function until(fn,msg){for(let i=0;i<160;i++){if(fn())return;await wait(25
   must(de.scrollWidth<=w+1,'horizontal scroll '+dim);
   if(w>=850){
    must(b.left>=a.right && b.top<a.top+45 && b.width>w*.27,'right-hand preview '+dim);
-   must(results.left<a.right && results.top<=a.bottom+16,'results moved up '+dim);
+   must(results.left<a.right && results.top<=a.bottom+16,
+        'results moved up '+dim+' results='+Math.round(results.top)+' overview end='+Math.round(a.bottom));
    must(de.scrollHeight<=h+1 && last.bottom<=h+1 && hist.bottom<=h+1 && b.bottom<=h+1,
         'overflow '+dim+' document='+de.scrollHeight+' last='+Math.round(last.bottom)+' image='+Math.round(b.bottom));
   }else{must(b.top>=a.bottom && results.top>=b.bottom,'narrow screen order');}
@@ -90,7 +91,7 @@ async function until(fn,msg){for(let i=0;i<160;i++){if(fn())return;await wait(25
  el('choose').click();const canvas=el('roi'),r=canvas.getBoundingClientRect();
  for(const [x,y] of [[.2,.25],[.7,.8]])canvas.dispatchEvent(new win.MouseEvent('click',{
    clientX:r.left+x*r.width,clientY:r.top+y*r.height,bubbles:true}));
- await until(()=>!!win.fixture.saved,'selection was not posted');
+ await until(()=>!!win.fixture.saved && el('tip').textContent.includes('已儲存'),'selection was not posted');
  must(win.fixture.saved.every((v,i)=>Math.abs(v-[.2,.25,.7,.8][i])<.007),'normalized crop');
  el('clear').click();await until(()=>win.fixture.saved===null,'clear');
  win.fixture.online=false;await until(()=>el('notice').textContent.includes('連線中斷'),'disconnect');

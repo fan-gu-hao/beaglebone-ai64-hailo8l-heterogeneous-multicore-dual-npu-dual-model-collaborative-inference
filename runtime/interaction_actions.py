@@ -205,7 +205,8 @@ button{margin:3px 5px 2px 0;padding:5px 10px;font-size:.94em}
 #events li{margin:0 0 0 1.9em;line-height:1.32}
 @media(min-width:850px) and (max-height:775px){
   body{font-size:15px}.cards{margin:6px 0 4px}.card{padding:6px 10px}
-  #desk-view:has(#events li:nth-child(7)){grid-template-areas:"overview camera" "results camera" "history history"}
+  #desk-view:has(#events li:nth-child(7)){grid-template-areas:"overview camera" "results camera" "history history";
+    grid-template-rows:auto minmax(0,1fr) auto}
   #desk-view:has(#events li:nth-child(7)) .camera{--image-room:calc(100vh - 13.5rem)}
   #desk-view:has(#events li:nth-child(7)) #events{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
