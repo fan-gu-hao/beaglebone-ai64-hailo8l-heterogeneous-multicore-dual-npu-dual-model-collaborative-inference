@@ -8,6 +8,10 @@
 
 Boot with an empty platform and allow warm-up/tare. The camera is selected by its validated persistent device ID. The browser endpoint is port 8080.
 
+桌面瀏覽器將攝影機與秤台框選區放在右側，左側顯示感測、辨識與事件；窄視窗改為直向排列。既有服務可用本版安裝器的 `--dashboard-only` 參數更新網頁。此模式先備份目前程式，只重新啟動影像服務，保留已設定的秤台區域。
+
+On wide screens, select the platform directly on the camera at right. A narrow window stacks the sections. Pass `--dashboard-only` to this version of the board installer to back up the active program and restart only the vision service; the saved platform region is unchanged.
+
 ```bash
 sudo python3 -u "$HOME/interaction_demo/service-current/service_support.py" status
 ```

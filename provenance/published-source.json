@@ -1,7 +1,7 @@
 {
   "source_tree": "e2d00324984809f6768735a0b52dd399a8ce1f45",
   "files": {
-    "bringup/board/install_interaction_boot.py": "3827bd7c89888c94f61742b812e995c7fa08595b451b2ab1a217240bc411a2af",
+    "bringup/board/install_interaction_boot.py": "076e0050661d7ea8d7cea54a85940ac17000e1ef169a5f7126471fdffa8079bc",
     "model-pipelines/hailo/compile_yolov8n.py": "dcc5c77b61763b49cdbeaee0d2457e5950025406df61cdd0520d0371bb34278d",
     "model-pipelines/hailo/evaluate_yolov8n.py": "40a4495b15fc701f855e432486bf39585bb5e0e976f9e1494dc70143c9401619",
     "model-pipelines/hailo/export_yolov8n.py": "77020cc94c1118d5778e1c6647d5b5273f77471a9f220d10c273a53f9ed76fca",
@@ -19,7 +19,7 @@
     "model-pipelines/pose/prepare_pose_data.py": "10261e8fe7b7c6de8596d9ec05158c96afe5300111360c00ce827cd9f9bf290b",
     "model-pipelines/pose/resume_c71_selftest.py": "9b816e36e3e27e58c6c0ced380285c72fb5e0a6c1ba169583634706d83c85c20",
     "runtime/c71_pose_client.py": "af75bbb8c4f5bda6a63e8786c9b52fa7bdc3abd4162080cee998d5de0d7f6935",
-    "runtime/interaction_actions.py": "7466301895edc42e82f98db47fe6bf64288492503a6957bb99b7122ebd08a1f4",
+    "runtime/interaction_actions.py": "51d47a07ffb4368fda65126394a3f00210fac9d2f09f63a02acdd4b2842ca79a",
     "runtime/interaction_app.py": "f716b922174caf76d30aa2bca806371bd7797908ccf6cda26e46a0fdd8e0afbe",
     "runtime/interaction_fusion.py": "1bbac8d78469f371f29a03964fdcd5e29919dd5eeaf12bb27c4301f9cc8231fd",
     "runtime/interaction_pose_app.py": "73c384e2c2c15847d11284c44f101d2fb0b5beb4d3a1b614fbbd80881b47c0dd",

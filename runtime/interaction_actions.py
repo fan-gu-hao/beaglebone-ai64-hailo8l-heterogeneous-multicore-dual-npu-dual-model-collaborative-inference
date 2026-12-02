@@ -164,6 +164,72 @@ class ActionPublisher(stable.StablePublisher):
                 cv2.circle(image, (round(wrist['x']), round(wrist['y'])), 10, (220, 100, 220), 2, cv2.LINE_AA)
         return super().publish(dict(job, image=image), dict(pose, hand=hand))
 
+def dashboard_view(encoded):
+    html = encoded.decode("utf-8")
+
+    def once(before, after):
+        nonlocal html
+        if html.count(before) != 1:
+            raise ValueError("展示網頁版本不同，找不到唯一的版面位置：" + before[:40])
+        html = html.replace(before, after, 1)
+
+    # Older boards may still have the rate card. Keep /state and service logs intact.
+    if 'id="speed"' in html:
+        once('<div class="card">影像處理速度<strong id="speed">等待資料</strong></div>', '')
+        once("put('speed',v.valid?v.fps.toFixed(1)+' 張／秒':'暫無有效影像');", '')
+        once("put('speed','暫無有效影像');", '')
+    once("'傳圖 '+p.upload_ms.toFixed(1)+' 毫秒｜推論請求往返 '+p.run_rpc_ms.toFixed(1)+\n  ' 毫秒｜", "'")
+    css = """
+*{box-sizing:border-box}
+body{--edge:clamp(12px,1.35vw,24px);margin:0;max-width:none;padding:var(--edge);
+  font:16px/1.35 system-ui,"Microsoft JhengHei",sans-serif}
+#desk-view{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);
+  grid-template-rows:auto auto 1fr;grid-template-areas:"overview camera" "results camera" "history camera";
+  align-items:start;gap:8px clamp(16px,1.6vw,30px);min-height:calc(100vh - 2 * var(--edge))}
+#desk-view>section{min-width:0;overflow-wrap:anywhere}
+.overview{grid-area:overview}.camera{grid-area:camera;--image-room:calc(100vh - 5.5rem)}
+.results{grid-area:results}.history{grid-area:history}
+h1{margin:0 0 3px;font-size:clamp(23px,2vw,32px);line-height:1.18}
+h2{margin:0 0 6px;font-size:clamp(17px,1.4vw,22px);line-height:1.25}
+small{display:block;font-size:.84em;line-height:1.35}
+.cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 6px}
+.card{padding:8px 12px}.card strong{margin-top:3px;font-size:clamp(18px,1.5vw,24px)}
+#pose-detail,#notice,#tip,#objects{margin:4px 0}
+#hand,#fusion{margin:5px 0;padding:6px 10px;max-width:none}
+button{margin:3px 5px 2px 0;padding:5px 10px;font-size:.94em}
+#tip,.results,#events{font-size:.92em}
+.camera .stage{width:min(100%,calc(var(--image-room) * var(--frame-ratio,1.333333)));
+  max-width:none;margin:0 auto}
+.stage img{width:100%;height:auto}.stage canvas{touch-action:manipulation}
+#events{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 16px;margin:0;padding:0}
+#events li{margin:0 0 0 1.9em;line-height:1.32}
+@media(min-width:850px) and (max-height:775px){
+  body{font-size:15px}.cards{margin:6px 0 4px}.card{padding:6px 10px}
+  #desk-view:has(#events li:nth-child(7)){grid-template-areas:"overview camera" "results camera" "history history"}
+  #desk-view:has(#events li:nth-child(7)) .camera{--image-room:calc(100vh - 13.5rem)}
+  #desk-view:has(#events li:nth-child(7)) #events{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:849px){
+  #desk-view{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;
+    grid-template-areas:"overview" "camera" "results" "history";min-height:0}
+  .camera{--image-room:70vh}#events{grid-template-columns:1fr}
+}
+@media(max-width:480px){.cards{gap:4px}.card{padding:6px;font-size:.85em}}
+"""
+    once('</style><h1>', css + '</style><main id="desk-view"><section class="overview" aria-label="感測狀態與秤台設定"><h1>')
+    stage = '<div class="stage"><img id="video" alt="即時影像"><canvas id="roi"></canvas></div>'
+    once(stage, '</section><section class="camera" aria-labelledby="camera-title"><h2 id="camera-title">即時影像</h2>' +
+         stage + '</section><section class="results" aria-label="辨識結果與圖例">')
+    once('<h2>最近事件</h2>', '</section><section class="history" aria-labelledby="events-title"><h2 id="events-title">最近事件</h2>')
+    once('</ol>\n<script>', '</ol></section></main>\n<script>')
+    once('<p id="hand" style="padding:14px;background:#223147;color:#e9b8ff">',
+         '<p id="hand" style="background:#223147;color:#e9b8ff">')
+    # Never letterbox/crop the camera under a canvas of a different size.
+    once('video.onload=draw;', """let frameRatio=0;
+video.onload=()=>{const ratio=video.naturalWidth/video.naturalHeight;
+if(ratio>0&&ratio!==frameRatio){frameRatio=ratio;video.parentElement.style.setProperty('--frame-ratio',String(ratio));}draw();};""")
+    return html.encode("utf-8")
+
 def install():
     stable.install()
     app.base.FUSION.emit = types.MethodType(emit_with_hand, app.base.FUSION)
@@ -178,7 +244,7 @@ def install():
             if source.count(old) != 1:
                 raise RuntimeError('既有網頁版本不同：' + old)
             source = source.replace(old, new, 1)
-        app.fusion_ui.PAGE = source.encode('utf-8')
+        app.fusion_ui.PAGE = dashboard_view(source.encode('utf-8'))
     app.install_page = page
 if __name__ == '__main__':
     try:

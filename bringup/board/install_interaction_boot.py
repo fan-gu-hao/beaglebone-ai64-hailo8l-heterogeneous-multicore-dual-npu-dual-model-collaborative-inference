@@ -205,6 +205,99 @@ _RATE_UPDATES = (
 )
 _CARDS_END = '</div>\n<p id="notice">'
 _POSE_CARD = '<div class="card">C71 人體姿態<strong id="pose">等待人物</strong></div>'
+
+# Baked into the vision entry point, so both a fresh install and an existing
+# board use the same presentation without an additional runtime dependency.
+DASHBOARD_VIEW = r'''def dashboard_view(encoded):
+    html = encoded.decode("utf-8")
+
+    def once(before, after):
+        nonlocal html
+        if html.count(before) != 1:
+            raise ValueError("展示網頁版本不同，找不到唯一的版面位置：" + before[:40])
+        html = html.replace(before, after, 1)
+
+    # Older boards may still have the rate card. Keep /state and service logs intact.
+    if 'id="speed"' in html:
+        once('<div class="card">影像處理速度<strong id="speed">等待資料</strong></div>', '')
+        once("put('speed',v.valid?v.fps.toFixed(1)+' 張／秒':'暫無有效影像');", '')
+        once("put('speed','暫無有效影像');", '')
+    once("'傳圖 '+p.upload_ms.toFixed(1)+' 毫秒｜推論請求往返 '+p.run_rpc_ms.toFixed(1)+\n  ' 毫秒｜", "'")
+    css = """
+*{box-sizing:border-box}
+body{--edge:clamp(12px,1.35vw,24px);margin:0;max-width:none;padding:var(--edge);
+  font:16px/1.35 system-ui,"Microsoft JhengHei",sans-serif}
+#desk-view{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);
+  grid-template-rows:auto auto 1fr;grid-template-areas:"overview camera" "results camera" "history camera";
+  align-items:start;gap:8px clamp(16px,1.6vw,30px);min-height:calc(100vh - 2 * var(--edge))}
+#desk-view>section{min-width:0;overflow-wrap:anywhere}
+.overview{grid-area:overview}.camera{grid-area:camera;--image-room:calc(100vh - 5.5rem)}
+.results{grid-area:results}.history{grid-area:history}
+h1{margin:0 0 3px;font-size:clamp(23px,2vw,32px);line-height:1.18}
+h2{margin:0 0 6px;font-size:clamp(17px,1.4vw,22px);line-height:1.25}
+small{display:block;font-size:.84em;line-height:1.35}
+.cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 6px}
+.card{padding:8px 12px}.card strong{margin-top:3px;font-size:clamp(18px,1.5vw,24px)}
+#pose-detail,#notice,#tip,#objects{margin:4px 0}
+#hand,#fusion{margin:5px 0;padding:6px 10px;max-width:none}
+button{margin:3px 5px 2px 0;padding:5px 10px;font-size:.94em}
+#tip,.results,#events{font-size:.92em}
+.camera .stage{width:min(100%,calc(var(--image-room) * var(--frame-ratio,1.333333)));
+  max-width:none;margin:0 auto}
+.stage img{width:100%;height:auto}.stage canvas{touch-action:manipulation}
+#events{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 16px;margin:0;padding:0}
+#events li{margin:0 0 0 1.9em;line-height:1.32}
+@media(min-width:850px) and (max-height:775px){
+  body{font-size:15px}.cards{margin:6px 0 4px}.card{padding:6px 10px}
+  #desk-view:has(#events li:nth-child(7)){grid-template-areas:"overview camera" "results camera" "history history"}
+  #desk-view:has(#events li:nth-child(7)) .camera{--image-room:calc(100vh - 13.5rem)}
+  #desk-view:has(#events li:nth-child(7)) #events{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:849px){
+  #desk-view{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;
+    grid-template-areas:"overview" "camera" "results" "history";min-height:0}
+  .camera{--image-room:70vh}#events{grid-template-columns:1fr}
+}
+@media(max-width:480px){.cards{gap:4px}.card{padding:6px;font-size:.85em}}
+"""
+    once('</style><h1>', css + '</style><main id="desk-view"><section class="overview" aria-label="感測狀態與秤台設定"><h1>')
+    stage = '<div class="stage"><img id="video" alt="即時影像"><canvas id="roi"></canvas></div>'
+    once(stage, '</section><section class="camera" aria-labelledby="camera-title"><h2 id="camera-title">即時影像</h2>' +
+         stage + '</section><section class="results" aria-label="辨識結果與圖例">')
+    once('<h2>最近事件</h2>', '</section><section class="history" aria-labelledby="events-title"><h2 id="events-title">最近事件</h2>')
+    once('</ol>\n<script>', '</ol></section></main>\n<script>')
+    once('<p id="hand" style="padding:14px;background:#223147;color:#e9b8ff">',
+         '<p id="hand" style="background:#223147;color:#e9b8ff">')
+    # Never letterbox/crop the camera under a canvas of a different size.
+    once('video.onload=draw;', """let frameRatio=0;
+video.onload=()=>{const ratio=video.naturalWidth/video.naturalHeight;
+if(ratio>0&&ratio!==frameRatio){frameRatio=ratio;video.parentElement.style.setProperty('--frame-ratio',String(ratio));}draw();};""")
+    return html.encode("utf-8")
+'''
+
+
+def with_dashboard(source):
+    """Install only the final page transformation, retaining all board-specific edits."""
+    if DASHBOARD_VIEW in source and 'app.fusion_ui.PAGE = dashboard_view(' in source:
+        return source
+    tree = ast.parse(source)
+    entry, = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == 'install']
+    page, = [n for n in entry.body if isinstance(n, ast.FunctionDef) and n.name == 'page']
+    assign, = [n for n in page.body if isinstance(n, ast.Assign) and
+               any(ast.unparse(t) == 'app.fusion_ui.PAGE' for t in n.targets)]
+    val = assign.value
+    if (assign.lineno != assign.end_lineno or not isinstance(val, ast.Call)
+            or not isinstance(val.func, ast.Attribute) or val.func.attr != 'encode'
+            or any(getattr(n, 'name', '') == 'dashboard_view' for n in tree.body)):
+        raise ValueError('影像服務的網頁入口不同，未修改。')
+    lines = source.splitlines(keepends=True)
+    lines[assign.lineno - 1] = (' ' * assign.col_offset + 'app.fusion_ui.PAGE = dashboard_view(' +
+                                ast.get_source_segment(source, val) + ')\n')
+    lines.insert(entry.lineno - 1, DASHBOARD_VIEW + '\n')
+    result = ''.join(lines)
+    compile(result, 'interaction_actions.py', 'exec')
+    return result
+
 SERVICE_LABELS = {
     "c71_pose_client.py": (
         ("推論完成回覆不符。", "推論回覆的格式、影格編號或輸出長度不符。"),
@@ -356,6 +449,8 @@ def convert(name, source):
         'worker_stderr, sensor_signals, take_zero'
     ).body[0])
     result = ast.unparse(ast.fix_missing_locations(tree)) + '\n'
+    if name == 'interaction_actions.py':
+        result = with_dashboard(result)
     compile(result, name, 'exec')
     if name == 'interaction_sensors.py':
         need(
@@ -570,8 +665,80 @@ def main():
     print('原始程式保留；目前兩個執行中的程式未停止。')
     print('請清空秤台，再執行 sudo reboot。')
 
-if __name__ == '__main__':
+def update_running_dashboard():
+    """Update just the active vision service; do not reconfigure sensors or boot."""
+    import time
+    import urllib.request
+
+    unit = UNIT_NAMES[1]
+    need(os.geteuid() == 0, '請以 sudo 執行。')
+    raw_dir = subprocess.check_output(
+        ['systemctl', 'show', unit, '-p', 'WorkingDirectory', '--value'], text=True).strip()
+    work = Path(raw_dir).resolve(strict=True)
+    need(work.parent == APP and work.name.startswith('service-v1.'), '影像服務目錄不同。')
+    entry = work / 'interaction_actions.py'
+    need(entry.is_file() and not entry.is_symlink(), '影像服務程式不存在或是符號連結。')
+    lock = (APP / '.autostart-install.lock').open('a')
+    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    def served():
+        with urllib.request.urlopen('http://127.0.0.1:8080/', timeout=3) as response:
+            return response.read()
+
+    def install_bytes(data):
+        fd, tmp = tempfile.mkstemp(dir=work, prefix='.dashboard-')
+        try:
+            mode = entry.stat()
+            with os.fdopen(fd, 'wb') as f:
+                f.write(data)
+                os.fchown(f.fileno(), mode.st_uid, mode.st_gid)
+                os.fchmod(f.fileno(), mode.st_mode & 0o777)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp, entry)
+        finally:
+            Path(tmp).unlink(missing_ok=True)
+
+    live = served()
+    raw = entry.read_bytes()
+    revised = with_dashboard(raw.decode('utf-8')).encode('utf-8')
+    if revised == raw and b'id="desk-view"' in live:
+        print('展示網頁已是左右分欄版本。')
+        return
+    need(revised != raw and b'id="desk-view"' not in live, '執行中與磁碟上的網頁版本不同。')
+    ns = {}
+    exec(DASHBOARD_VIEW, ns)
+    expected = ns['dashboard_view'](live)
+    directory = Path(tempfile.mkdtemp(prefix='bbai64-dashboard-', dir='/var/backups'))
+    shutil.copy2(entry, directory / entry.name)
+    print('原程式備份：', directory / entry.name, flush=True)
+    install_bytes(revised)
     try:
-        main()
+        subprocess.run(['systemctl', 'restart', unit], check=True)
+        deadline = time.monotonic() + 75
+        while time.monotonic() < deadline:
+            try:
+                if served() == expected:
+                    print('右側即時影像與新版網頁已生效。')
+                    return
+            except OSError:
+                pass
+            time.sleep(1)
+        raise RuntimeError('未能由板子的網頁驗證新版內容')
+    except BaseException:
+        install_bytes(raw)
+        subprocess.run(['systemctl', 'restart', unit], check=False)
+        print('已恢復原影像服務程式。', flush=True)
+        raise
+
+if __name__ == '__main__':
+    import sys
+    try:
+        if sys.argv[1:] == ['--dashboard-only']:
+            update_running_dashboard()
+        elif not sys.argv[1:]:
+            main()
+        else:
+            raise SystemExit('參數不符。既有板子的網頁更新請使用 --dashboard-only。')
     except Exception as exc:
         raise SystemExit('安裝停止：' + str(exc))
