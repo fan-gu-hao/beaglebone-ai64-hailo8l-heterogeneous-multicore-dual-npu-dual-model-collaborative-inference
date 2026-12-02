@@ -198,7 +198,13 @@ EXPECTED_SOURCES = {
 }
 
 # Keep the captured installer inputs and their SHA256 checks intact.
-# Apply operator-facing text during the existing source-to-service conversion.
+# The browser does not display frame rate; /state still supplies it to diagnostics.
+_RATE_UPDATES = (
+    ("put('speed',v.valid?v.fps.toFixed(1)+' 張／秒':'暫無有效影像');", ""),
+    ("put('speed','暫無有效影像');", ""),
+)
+_CARDS_END = '</div>\n<p id="notice">'
+_POSE_CARD = '<div class="card">C71 人體姿態<strong id="pose">等待人物</strong></div>'
 SERVICE_LABELS = {
     "c71_pose_client.py": (
         ("推論完成回覆不符。", "推論回覆的格式、影格編號或輸出長度不符。"),
@@ -208,9 +214,18 @@ SERVICE_LABELS = {
     ),
     "interaction_app.py": (
         ("影像正常；感測器尚未就緒或資料逾時", "影像正常；感測資料無效或逾時"),
+        ('<div class="card">影像處理速度<br><strong id="speed">等待資料</strong></div>', ""),
+        *_RATE_UPDATES,
     ),
     "interaction_fusion.py": (
         ("再點選對角，完成區域設定。", "再點選對角以設定秤台範圍。"),
+        ('<div class="card">影像處理速度<strong id="speed">等待資料</strong></div>', ""),
+        *_RATE_UPDATES,
+    ),
+    "interaction_pose_app.py": (
+        ('<strong id="speed">等待資料</strong></div></div>', _CARDS_END),
+        ('<strong id="speed">等待資料</strong></div>' + _POSE_CARD + '</div><p id="pose-detail"></p>',
+         _POSE_CARD + '</div><p id="pose-detail"></p>\n<p id="notice">'),
     ),
     "interaction_sensor_io.py": (
         ("尚未取得溫度", "等待第一筆溫度讀值"),
