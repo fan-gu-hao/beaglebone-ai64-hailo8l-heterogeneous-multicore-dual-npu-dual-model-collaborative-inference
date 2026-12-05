@@ -10,6 +10,10 @@ An embedded AI system built around BeagleBone AI-64, with **A72 Linux, Hailo-8L,
 
 ▶ [Watch the demo: Using wrist tracking and weight changes to detect when someone takes a bottle off the scale](https://youtu.be/t1ruN_BUJVg)
 
+<a href="https://youtu.be/t1ruN_BUJVg"><img src="docs/images/beaglebone-ai64-hailo8l-demo.webp" alt="BeagleBone AI-64 and Hailo-8L hardware setup; click to watch the demo" width="520"></a>
+
+*The white board is the BeagleBone AI-64. The module with the black heatsink at the lower left is the Hailo-8L.*
+
 Separate Hailo and TI toolchains export, calibrate, quantize and compile the pretrained models. Linux reserves C71 inference memory through the device tree; firmware uses the matching linker layout and cache configuration. At boot, the vision and sensor services communicate with C71 and R5F respectively.
 
 The models form a dependent pipeline: Hailo's person bounding box determines the crop supplied to the TI pose model, and the resulting wrist observations are associated with load transitions, object classes and timing information. Load transitions determine placement and removal. If a hand obscures the object during placement, the system briefly waits for a stable label and still records the event if the class remains unknown.

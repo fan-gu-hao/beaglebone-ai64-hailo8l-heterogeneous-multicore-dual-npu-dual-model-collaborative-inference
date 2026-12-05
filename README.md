@@ -10,6 +10,10 @@
 
 ▶ [觀看實機展示：如何結合手腕動作與秤重變化，判斷人是否拿走寶特瓶](https://youtu.be/t1ruN_BUJVg)
 
+<a href="https://youtu.be/t1ruN_BUJVg"><img src="docs/images/beaglebone-ai64-hailo8l-demo.webp" alt="BeagleBone AI-64 與 Hailo-8L 實機接線；點圖觀看展示影片" width="520"></a>
+
+*白色主板是 BeagleBone AI-64，左下方帶黑色散熱片的模組是 Hailo-8L。*
+
 兩組預訓練模型分別由 Hailo 與 TI 工具鏈匯出、校正、量化及編譯。Linux 透過裝置樹保留 C71 推論所需的記憶體，韌體依相同配置連結並管理快取。開機後，影像與感測服務透過跨核心訊息分別呼叫 C71 和 R5F。
 
 兩個模型具有前後相依的資料流：Hailo 的人物偵測框決定 TI 姿態模型的裁切區域，姿態輸出的手腕線索再與荷重變化、物品類別及時間資訊結合。荷重變化決定放置或移除事件。若放置時物品被手遮住，系統會短暫等候穩定的辨識結果；即使無法確認類別，這筆事件仍會保留。
